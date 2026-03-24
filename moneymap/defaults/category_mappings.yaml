@@ -1,0 +1,229 @@
+# category_mappings.yaml — Crosswalk from source-app categories to budget categories.
+#
+# Each top-level key is a source application name.
+# 'exclude' lists categories that are not real spending (transfers, payments).
+# 'income' lists categories that are income inflows.
+# 'mappings' maps source category names to budget line-item names.
+#
+# Budget line-item names must match entries in taxonomy.yaml.
+
+rocket_money:
+  exclude:
+    - Transfer
+    - Credit Card Payment
+    - Investments
+
+  income:
+    - Paycheck
+    - Income
+    - Interest Income
+
+  mappings:
+    # Essential / Household
+    Mortgage & Rent: Mortgage/rent
+    Home: Home maintenance/repairs
+    Home Improvement: Home maintenance/repairs
+    Home Supplies: Household supplies
+    Furnishings: Household supplies
+    Utilities: Utilities (electric/gas/water/security)
+    Internet: Internet/cable/satellite
+    Mobile Phone: Phone
+    Television: Internet/cable/satellite
+    Groceries: Food/groceries
+    Clothing: Clothing
+
+    # Essential / Healthcare
+    Health Insurance: Medical/dental premiums
+    Doctor: Medical/dental copays
+    Dentist: Medical/dental copays
+    Eyecare: Other out-of-pocket
+    Pharmacy: Prescriptions/OTC
+
+    # Essential / Transportation
+    Auto Payment: Auto payments/lease
+    Auto Insurance: Auto insurance
+    Service & Parts: Auto maintenance
+    Gas: Fuel/parking/tolls
+    Parking: Fuel/parking/tolls
+    Public Transportation: Fuel/parking/tolls
+
+    # Essential / Other Essentials
+    Personal Care: Personal care
+    Hair: Personal care
+    Education: Education
+    Books & Supplies: Education
+    Student Loan: Education
+    Tuition: Education
+    Babysitter & Daycare: Child care/support
+    Kids: Child care/support
+    Financial: Financial
+    Banking Fee: Fees & Charges
+    ATM Fee: Fees & Charges
+    Fees & Charges: Fees & Charges
+    Federal Tax: Taxes
+    State Tax: Taxes
+    Taxes: Taxes
+
+    # Lifestyle / Hobbies
+    Entertainment: Hobbies/recreation
+    Arts: Hobbies/recreation
+    Music: Hobbies/recreation
+    Hobbies: Hobbies/recreation
+    Sports: Hobbies/recreation
+    Sporting Goods: Hobbies/recreation
+    Child Activities: Child activities/allowances
+    Books: Subscriptions
+    Newspapers & Magazines: Subscriptions
+
+    # Lifestyle / Travel
+    Travel: Air/hotel/dining/rental car
+    Hotel: Air/hotel/dining/rental car
+    Air Travel: Air/hotel/dining/rental car
+    Rental Car & Taxi: Air/hotel/dining/rental car
+    Vacation: Air/hotel/dining/rental car
+
+    # Lifestyle / Entertainment
+    Movies & DVDs: Tickets
+    Health & Fitness: Membership dues
+    Gym: Membership dues
+    Coffee Shops: Dining/take out
+    Fast Food: Dining/take out
+    Restaurants: Dining/take out
+    Food & Dining: Dining/take out
+    Alcohol & Bars: Dining/take out
+
+    # Lifestyle / Giving
+    Charity: Gifts to charity
+    Gift: Gifts for family
+    Gifts & Donations: Gifts for family
+
+    # Lifestyle / Other Lifestyle
+    Pets: Pet expenses
+    Pet Food & Supplies: Pet expenses
+    Veterinary: Pet expenses
+    Spa & Massage: Salon/spa
+    Home Services: Home maintenance/repairs
+    Lawn & Garden: Lawn/snow services
+    Business Services: Professional services
+    Printing: Professional services
+    Shipping: Household supplies
+    Domain Names: Subscriptions
+    Hosting: Subscriptions
+
+    # Shopping (generic retail)
+    Shopping: Shopping
+    Electronics & Software: Household supplies
+
+    # Parent-category generic fallbacks
+    Auto & Transport: Fuel/parking/tolls
+    Bills & Utilities: Utilities (electric/gas/water/security)
+    Personal Care: Personal care
+
+    # Uncategorized
+    Cash: Uncategorized
+    Check: Uncategorized
+    Uncategorized: Uncategorized
+
+mint:
+  exclude:
+    - Transfer
+    - Credit Card Payment
+    - Hide from Budgets & Trends
+
+  income:
+    - Paycheck
+    - Income
+    - Interest Income
+    - Bonus
+
+  mappings:
+    Mortgage & Rent: Mortgage/rent
+    Home Insurance: Homeowner's insurance
+    Home Improvement: Home maintenance/repairs
+    Home Services: Home maintenance/repairs
+    Utilities: Utilities (electric/gas/water/security)
+    Internet: Internet/cable/satellite
+    Mobile Phone: Phone
+    Groceries: Food/groceries
+    Clothing: Clothing
+    Household Supplies: Household supplies
+    Health Insurance: Medical/dental premiums
+    Doctor: Medical/dental copays
+    Dentist: Medical/dental copays
+    Pharmacy: Prescriptions/OTC
+    Eyecare: Other out-of-pocket
+    Auto Payment: Auto payments/lease
+    Auto Insurance: Auto insurance
+    Auto Maintenance: Auto maintenance
+    Gas & Fuel: Fuel/parking/tolls
+    Parking: Fuel/parking/tolls
+    Public Transportation: Fuel/parking/tolls
+    Personal Care: Personal care
+    Education: Education
+    Child Care: Child care/support
+    Bank Fee: Fees & Charges
+    Finance Charge: Fees & Charges
+    Taxes: Taxes
+    Entertainment: Hobbies/recreation
+    Hobbies: Hobbies/recreation
+    Music: Subscriptions
+    Books: Subscriptions
+    Newspapers & Magazines: Subscriptions
+    Travel: Air/hotel/dining/rental car
+    Hotel: Air/hotel/dining/rental car
+    Air Travel: Air/hotel/dining/rental car
+    Vacation: Air/hotel/dining/rental car
+    Movies & DVDs: Tickets
+    Gyms: Membership dues
+    Coffee Shops: Dining/take out
+    Fast Food: Dining/take out
+    Restaurants: Dining/take out
+    Alcohol & Bars: Dining/take out
+    Food & Dining: Dining/take out
+    Charity: Gifts to charity
+    Gift: Gifts for family
+    Gifts & Donations: Gifts for family
+    Pets: Pet expenses
+    Pet Food & Supplies: Pet expenses
+    Veterinary: Pet expenses
+    Lawn & Garden: Lawn/snow services
+    Shopping: Shopping
+    Electronics & Software: Household supplies
+    Uncategorized: Uncategorized
+    Cash & ATM: Cash/ATM
+    Check: Uncategorized
+
+amex:
+  exclude:
+    - Payment
+
+  income: []
+
+  mappings:
+    Merchandise & Supplies-Computer Supplies: Household supplies
+    Merchandise & Supplies-Internet Purchase: Household supplies
+    Merchandise & Supplies-General Retail: Household supplies
+    Merchandise & Supplies-Clothing Stores: Clothing
+    Merchandise & Supplies-Pharmacies: Prescriptions/OTC
+    Merchandise & Supplies-Groceries: Food/groceries
+    Merchandise & Supplies-Book Stores: Subscriptions
+    Travel-Lodging: Air/hotel/dining/rental car
+    Travel-Vehicle Rental: Air/hotel/dining/rental car
+    Travel-Airline: Air/hotel/dining/rental car
+    Restaurant-Restaurant: Dining/take out
+    Restaurant-Bar & Café: Dining/take out
+    Business Services-Contracting Services: Home maintenance/repairs
+    Business Services-Health Care Services: Medical/dental copays
+    Business Services-Internet Services: Subscriptions
+    Business Services-Professional Services: Professional services
+    Business Services-Other Services: Professional services
+    Fees & Adjustments-Fees & Adjustments: Fees & Charges
+    Transportation-Tolls & Fees: Fuel/parking/tolls
+    Transportation-Taxis & Coach: Fuel/parking/tolls
+    Transportation-Fuel: Fuel/parking/tolls
+    Transportation-Parking Charges: Fuel/parking/tolls
+    Transportation-Rail Services: Fuel/parking/tolls
+    Entertainment-Other Entertainment: Hobbies/recreation
+    Entertainment-General Events: Tickets
+    Other-Government Services: Taxes
+    Other-Miscellaneous: Uncategorized

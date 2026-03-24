@@ -1,0 +1,83 @@
+# taxonomy.yaml — Generic 2-tier household budget taxonomy.
+#
+# Tiers: essential, lifestyle, other
+# Each tier contains named sections; each section is a list of budget line items.
+# This file is the package default. Override by placing your own taxonomy.yaml
+# in the working directory.
+
+tiers:
+  essential:
+    household:
+      - Mortgage/rent
+      - Property taxes
+      - Homeowner's insurance
+      - Association fees
+      - Home maintenance/repairs
+      - Utilities (electric/gas/water/security)
+      - Phone
+      - Food/groceries
+      - Clothing
+      - Household supplies
+
+    healthcare:
+      - Life insurance
+      - Disability insurance
+      - LTC insurance
+      - Medical/dental premiums
+      - Medical/dental copays
+      - Prescriptions/OTC
+      - Other out-of-pocket
+
+    transportation:
+      - Auto payments/lease
+      - Auto insurance
+      - Auto maintenance
+      - Fuel/parking/tolls
+
+    other_essentials:
+      - Personal care
+      - Education
+      - Child care/support
+      - Alimony
+      - Financial
+      - Fees & Charges
+      - Taxes
+
+  lifestyle:
+    hobbies:
+      - Hobbies/recreation
+      - Child activities/allowances
+      - Subscriptions
+
+    travel:
+      - Air/hotel/dining/rental car
+      - Pet boarding
+
+    entertainment:
+      - Internet/cable/satellite
+      - Tickets
+      - Membership dues
+      - Dining/take out
+
+    giving:
+      - Gifts for family
+      - Gifts to charity
+
+    other_lifestyle:
+      - Professional services
+      - Pet expenses
+      - Salon/spa
+      - Dry cleaning
+      - Housekeeping
+      - Lawn/snow services
+
+  other:
+    taxes:
+      - Taxes
+    cash:
+      - Cash/ATM
+    savings:
+      - Savings
+    uncategorized:
+      - Uncategorized
+      - Shopping

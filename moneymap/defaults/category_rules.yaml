@@ -1,0 +1,338 @@
+# category_rules.yaml — Merchant pattern rules for transaction categorization.
+#
+# Rules are evaluated top-to-bottom; first match wins.
+# Patterns are matched case-insensitively against the transaction description.
+# Put more specific patterns before broader ones.
+#
+# This file contains only nationally recognizable merchant patterns.
+# Add household-specific rules by placing your own category_rules.yaml
+# in the working directory (it replaces this file entirely).
+
+rules:
+  # -------------------------------------------------------------------------
+  # ATM / Cash
+  # -------------------------------------------------------------------------
+  - pattern: "ATM\\s*(WITHDRAWAL|WITHDRAW)"
+    category: "Cash/ATM"
+
+  # -------------------------------------------------------------------------
+  # Itch.io — indie games (via PayPal)
+  # -------------------------------------------------------------------------
+  - pattern: "PAYPAL\\s*\\*ITCH\\s*IO|ITCH\\.IO|ITCH\\s+IO"
+    category: "Hobbies/recreation"
+
+  # -------------------------------------------------------------------------
+  # Software / AI / cloud subscriptions
+  # -------------------------------------------------------------------------
+  - pattern: "OBSIDIAN\\.MD|OBSIDIAN\\b.*(MD|SOFTWARE|SYNC)"
+    category: "Subscriptions"
+
+  - pattern: "PERPLEXITY\\b"
+    category: "Subscriptions"
+
+  - pattern: "MIDJOURNEY"
+    category: "Subscriptions"
+
+  - pattern: "PARSEC\\s+GAMING|PARSEC\\.GG"
+    category: "Subscriptions"
+
+  - pattern: "SUBSTACK"
+    category: "Subscriptions"
+
+  - pattern: "PWP\\*FIGMA|FIGMA\\b"
+    category: "Subscriptions"
+
+  - pattern: "PWP\\*CLAUDE\\.AI|CLAUDE\\.AI"
+    category: "Subscriptions"
+
+  # -------------------------------------------------------------------------
+  # Coffee shops / cafes
+  # -------------------------------------------------------------------------
+  - pattern: "STARBUCKS"
+    category: "Dining/take out"
+
+  - pattern: "DUTCH\\s+BROS|PEET'?S|TULLY'?S|LAVAZZA|CARIBOU"
+    category: "Dining/take out"
+
+  - pattern: "\\bCOFFEE\\b"
+    category: "Dining/take out"
+
+  # -------------------------------------------------------------------------
+  # Restaurants / delivery
+  # -------------------------------------------------------------------------
+  - pattern: "DOORDASH|DOOR\\s*DASH"
+    category: "Dining/take out"
+
+  - pattern: "UBER\\s*EATS"
+    category: "Dining/take out"
+
+  - pattern: "GRUBHUB|GH\\s*\\*"
+    category: "Dining/take out"
+
+  # Toast POS — restaurants
+  - pattern: "TST\\s*\\*"
+    category: "Dining/take out"
+
+  # Square POS — local restaurants and cafes
+  - pattern: "SQ\\s*\\*"
+    category: "Dining/take out"
+
+  # -------------------------------------------------------------------------
+  # Groceries / food
+  # -------------------------------------------------------------------------
+  - pattern: "SAFEWAY"
+    category: "Food/groceries"
+
+  - pattern: "\\bQFC\\b"
+    category: "Food/groceries"
+
+  - pattern: "KROGER"
+    category: "Food/groceries"
+
+  - pattern: "COSTCO(?!\\s*MEMBERSHIP)"
+    category: "Food/groceries"
+
+  - pattern: "TRADER\\s*JOE"
+    category: "Food/groceries"
+
+  - pattern: "WHOLE\\s*FOODS"
+    category: "Food/groceries"
+
+  - pattern: "FRED\\s*MEYER"
+    category: "Food/groceries"
+
+  - pattern: "INSTACART"
+    category: "Food/groceries"
+
+  - pattern: "WALMART\\s*(GROCERY|SUPERCENTER|NEIGHBORHOOD)"
+    category: "Food/groceries"
+
+  # -------------------------------------------------------------------------
+  # Fuel / gas stations
+  # -------------------------------------------------------------------------
+  - pattern: "\\bSHELL\\b(?!.*seafood|.*electric)"
+    category: "Fuel/parking/tolls"
+
+  - pattern: "\\bCHEVRON\\b"
+    category: "Fuel/parking/tolls"
+
+  - pattern: "\\bEXXON\\b|\\bMOBIL\\b"
+    category: "Fuel/parking/tolls"
+
+  - pattern: "\\b76\\s+GAS\\b|\\b76\\s+STATION\\b|UNION\\s+76"
+    category: "Fuel/parking/tolls"
+
+  - pattern: "\\bARCO\\b"
+    category: "Fuel/parking/tolls"
+
+  - pattern: "COSTCO\\s*(GAS|FUEL|PETROL)"
+    category: "Fuel/parking/tolls"
+
+  # -------------------------------------------------------------------------
+  # Parking
+  # -------------------------------------------------------------------------
+  - pattern: "PAYBYPHONE|LAZ\\s+PARKING|PARKWHIZ|IMPARK|METROPOLIS\\s+PARKING|HONK\\s+PARKING|ACE\\s+PARKING|PRIME\\s+PARKING|PLATINUM\\s+PARKING"
+    category: "Fuel/parking/tolls"
+
+  # -------------------------------------------------------------------------
+  # Streaming / subscriptions
+  # -------------------------------------------------------------------------
+  - pattern: "NETFLIX"
+    category: "Subscriptions"
+
+  - pattern: "\\bHULU\\b"
+    category: "Subscriptions"
+
+  - pattern: "DISNEY\\s*\\+|DISNEY\\s*PLUS"
+    category: "Subscriptions"
+
+  - pattern: "SPOTIFY"
+    category: "Subscriptions"
+
+  - pattern: "APPLE\\.COM/BILL|APPLE\\s+SUBSCRIPTIONS|ITUNES"
+    category: "Subscriptions"
+
+  - pattern: "AMAZON\\s*PRIME|PRIME\\s*VIDEO"
+    category: "Subscriptions"
+
+  - pattern: "YOUTUBE\\s*PREMIUM|YOUTUBE\\s*TV"
+    category: "Subscriptions"
+
+  - pattern: "PARAMOUNT\\s*\\+|PARAMOUNT\\s*PLUS"
+    category: "Subscriptions"
+
+  - pattern: "HBO\\s*MAX|MAX\\s*SUBSCRI|HBOMAX"
+    category: "Subscriptions"
+
+  - pattern: "AUDIBLE"
+    category: "Subscriptions"
+
+  - pattern: "KINDLE\\s*UNLIMITED"
+    category: "Subscriptions"
+
+  # -------------------------------------------------------------------------
+  # Phone carriers
+  # -------------------------------------------------------------------------
+  - pattern: "T-MOBILE|TMOBILE"
+    category: "Phone"
+
+  - pattern: "\\bAT&T\\b|\\bATT\\b"
+    category: "Phone"
+
+  - pattern: "\\bVERIZON\\b"
+    category: "Phone"
+
+  - pattern: "\\bUSCELLULAR\\b|\\bUSMOBILE\\b|VISIBLE\\s+WIRELESS"
+    category: "Phone"
+
+  # -------------------------------------------------------------------------
+  # Utilities
+  # -------------------------------------------------------------------------
+  - pattern: "\\bELECTRIC\\b.*\\bBILL\\b|\\bGAS\\b.*\\bBILL\\b|\\bWATER\\b.*\\bBILL\\b"
+    category: "Utilities (electric/gas/water/security)"
+
+  - pattern: "CITY.*UTILITY|UTILITY.*BILL|NORTH\\s+BEND.*UTILITY"
+    category: "Utilities (electric/gas/water/security)"
+
+  - pattern: "RECOLOGY|REPUBLIC\\s*SERVICES"
+    category: "Utilities (electric/gas/water/security)"
+
+  # -------------------------------------------------------------------------
+  # Internet / cable
+  # -------------------------------------------------------------------------
+  - pattern: "COMCAST|XFINITY"
+    category: "Internet/cable/satellite"
+
+  # -------------------------------------------------------------------------
+  # Insurance
+  # -------------------------------------------------------------------------
+  - pattern: "\\bGEICO\\b"
+    category: "Auto insurance"
+
+  - pattern: "STATE\\s+FARM(?!.*bank)"
+    category: "Auto insurance"
+
+  - pattern: "\\bALLSTATE\\b"
+    category: "Auto insurance"
+
+  - pattern: "\\bPROGRESSIVE\\s+INS|\\bPROGRESSIVE\\s+CASUALTY"
+    category: "Auto insurance"
+
+  # -------------------------------------------------------------------------
+  # Mortgage
+  # -------------------------------------------------------------------------
+  - pattern: "WELLS\\s+FARGO\\s+MORT|WF\\s+HOME\\s+MTG|WF\\s+MORTGAGE"
+    category: "Mortgage/rent"
+
+  - pattern: "\\bMORTGAGE\\b.*\\bPAYMENT\\b"
+    category: "Mortgage/rent"
+
+  # -------------------------------------------------------------------------
+  # Auto maintenance / car wash
+  # -------------------------------------------------------------------------
+  - pattern: "BROWN\\s+BEAR\\b"
+    category: "Auto maintenance"
+
+  - pattern: "JIFFY\\s+LUBE|VALVOLINE|GREASE\\s+MONKEY"
+    category: "Auto maintenance"
+
+  # -------------------------------------------------------------------------
+  # Gaming / hobbies
+  # -------------------------------------------------------------------------
+  - pattern: "STEAM\\s*(GAMES|PURCHASE|STORE)?|STEAMPOWERED"
+    category: "Hobbies/recreation"
+
+  - pattern: "PLAYSTATION|PS\\s*(STORE|PLUS|NOW)|SONY\\s*INTERACTIVE"
+    category: "Hobbies/recreation"
+
+  - pattern: "NINTENDO"
+    category: "Hobbies/recreation"
+
+  - pattern: "XBOX\\s*(GAME\\s*PASS|LIVE|STORE)?|MICROSOFT\\s*GAME"
+    category: "Hobbies/recreation"
+
+  - pattern: "TWITCH\\s*(TURBO|PRIME|SUBSCRI)?"
+    category: "Hobbies/recreation"
+
+  # -------------------------------------------------------------------------
+  # Pets
+  # -------------------------------------------------------------------------
+  - pattern: "WAG\\s*PET|PET\\s*WAG"
+    category: "Pet expenses"
+
+  - pattern: "FARMER.?S\\s*DOG"
+    category: "Pet expenses"
+
+  - pattern: "PET\\s*(PLACE|SMART|CO|SUPPLIES|STORE)"
+    category: "Pet expenses"
+
+  - pattern: "\\bVETCO\\b|\\bBANCFIELD\\b"
+    category: "Pet expenses"
+
+  # -------------------------------------------------------------------------
+  # Medical / dental
+  # -------------------------------------------------------------------------
+  - pattern: "\\bMEDICAL\\b|\\bDENTAL\\b|\\bCLINIC\\b|\\bHOSPITAL\\b"
+    category: "Medical/dental copays"
+
+  # -------------------------------------------------------------------------
+  # Education
+  # -------------------------------------------------------------------------
+  - pattern: "COURSERA"
+    category: "Education"
+
+  - pattern: "KHAN\\s+ACADEMY"
+    category: "Education"
+
+  # -------------------------------------------------------------------------
+  # Taxes / government
+  # -------------------------------------------------------------------------
+  - pattern: "\\bIRS\\b.*TAX|IRS\\s*USATAXPYMT"
+    category: "Taxes"
+
+  - pattern: "\\bSTATE\\b.*\\bTAX\\b|DEPT.*REVENUE.*TAX"
+    category: "Taxes"
+
+  - pattern: "\\bDOL\\b.*\\bVEHICLE\\b|\\bVEHICLE\\b.*\\bLICENS"
+    category: "Taxes"
+
+  # -------------------------------------------------------------------------
+  # Home maintenance / improvement
+  # -------------------------------------------------------------------------
+  - pattern: "HOME\\s*DEPOT"
+    category: "Home maintenance/repairs"
+
+  - pattern: "\\bLOWE.?S\\b"
+    category: "Home maintenance/repairs"
+
+  - pattern: "\\bHANDYMAN\\b"
+    category: "Home maintenance/repairs"
+
+  # -------------------------------------------------------------------------
+  # Generic retail shopping
+  # -------------------------------------------------------------------------
+  - pattern: "\\bTARGET\\b"
+    category: "Shopping"
+
+  - pattern: "\\bETSY\\b"
+    category: "Shopping"
+
+  - pattern: "\\bWALMART\\b"
+    category: "Shopping"
+
+  # Stripe-processed small e-commerce (SP prefix); specific SP* rules should
+  # appear before this catch-all if more precise mapping is needed.
+  - pattern: "^SP\\s+[A-Z]"
+    category: "Shopping"
+
+  # PWP* payment-processor wrapper; specific PWP* rules appear above.
+  - pattern: "PWP\\*[A-Z]"
+    category: "Shopping"
+
+  # PayPal generic payment processor
+  - pattern: "^PAYPAL\\s*\\*"
+    category: "Shopping"
+
+  # Amazon — generic shopping; AMAZON PRIME and PRIME VIDEO caught above.
+  - pattern: "AMAZON(?!\\s*PRIME|.*VIDEO)"
+    category: "Shopping"
