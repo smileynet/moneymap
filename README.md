@@ -1,0 +1,97 @@
+# moneymap
+
+**Map where your money goes and where it's headed.**
+
+moneymap turns your bank transaction history into a complete family budget analysis: categorized spending, trend analysis, subscription audit, next-year projections in three scenarios, and polished deliverables ready for a financial advisor meeting.
+
+## Quick Start
+
+```bash
+pip install .
+moneymap run --sample
+```
+
+This runs the full pipeline on included sample data. Output appears in `output/` -- open `output/reports/budget_workbook.xlsx` to see the result.
+
+## Use Your Own Data
+
+```bash
+moneymap init my-budget
+cd my-budget
+```
+
+Edit `moneymap.yaml` with your household info:
+
+```yaml
+household: "Your Family"
+income: 95000                    # Annual take-home pay
+transactions:
+  - file: data/transactions.csv
+    format: rocket_money         # or: mint, ynab, amex, generic
+```
+
+Export transactions from your bank or budgeting app, drop the CSV in `data/`, then:
+
+```bash
+moneymap run
+```
+
+Output includes:
+- **Excel budget** with monthly projections and debt schedule
+- **Narrative report** with trends, top expenses, and action items
+- **Charts** -- spending breakdown, income flow, debt payoff timeline
+- **Subscription audit** with cancel/keep recommendations
+
+## What It Does
+
+1. **Import** -- Reads CSV exports from Rocket Money, Mint, YNAB, AmEx, or any bank (via generic CSV importer)
+2. **Categorize** -- 200+ built-in merchant patterns sort transactions into budget categories automatically
+3. **Analyze** -- Monthly spending trends, seasonal patterns, recurring expense detection, anomaly flagging
+4. **Project** -- Next-year budget using weighted historical averages + CPI inflation, in three scenarios:
+   - **Conservative** -- 75th percentile of historical spending + 3% buffer
+   - **Expected** -- Weighted average (recent years weighted higher) + inflation
+   - **Lean** -- Expected minus 15% (achievable with intentional cuts)
+5. **Report** -- Formatted Excel budget, Markdown/Word narrative report, charts, subscription review
+
+## Configuration
+
+moneymap uses progressive disclosure -- start simple, customize when you need to.
+
+**Required** (3 fields in `moneymap.yaml`):
+- `household` -- Your family name (used in report headers)
+- `income` -- Annual take-home pay (needed for surplus calculation)
+- `transactions` -- File path(s) and format(s) for your CSV exports
+
+**Optional** (better accuracy):
+- `bills` -- Known fixed monthly expenses (otherwise auto-detected)
+- `debts` -- Credit cards / loans for payoff projection
+
+**Power user** (override built-in defaults):
+
+| Override | Command |
+|---|---|
+| Category rules | `moneymap show-rules >> category_rules.yaml` |
+| Budget categories | `moneymap show-taxonomy >> taxonomy.yaml` |
+| Source app mappings | `moneymap show-mappings >> category_mappings.yaml` |
+| Report templates | `moneymap show-template budget_analysis >> templates/budget_analysis.md` |
+
+The pipeline auto-detects override files in your working directory.
+
+## Supported Formats
+
+| Source | Format name | Notes |
+|---|---|---|
+| Rocket Money | `rocket_money` | Primary supported format |
+| Mint | `mint` | Intuit Mint CSV export |
+| YNAB | `ynab` | You Need A Budget export |
+| American Express | `amex` | AmEx activity download |
+| Any bank CSV | `generic` | You provide column mapping in config |
+
+## Requirements
+
+- Python 3.11+
+- Optional: `pandoc` for Word document generation
+
+## License
+
+MIT
