@@ -20,24 +20,45 @@ moneymap init my-budget
 cd my-budget
 ```
 
-Then use Claude Code / Oh My Pi instead of editing files manually. Give it a directive like:
+Use Claude Code / Oh My Pi as an agent, not as a text editor. The most reliable workflow is: explore first, make a plan, then implement and verify. Start with a prompt like this:
 
 ```text
-Open this moneymap working directory and set it up for my household.
+You are configuring a local-only moneymap workspace that contains sensitive household financial data.
 
-Update moneymap.yaml with:
+INSTRUCTIONS
+1. Explore the repository and working directory before making changes.
+2. Update moneymap.yaml for this household.
+3. Tell me which CSV exports belong in data/ and which format each one should use.
+4. Once the files are present, run moneymap and verify the outputs.
+5. If anything is ambiguous, propose the safest default and explain it.
+
+CONTEXT
 - household: "Your Family"
-- income: 95000 annual take-home
-- transactions: data/transactions.csv in rocket_money format
+- annual take-home income: 95000
+- primary transactions file: data/transactions.csv
+- transaction format: rocket_money
+- this repo is local-only and contains sensitive financial data
 
-Then tell me which CSV exports to drop into data/ and run the pipeline.
+SECURITY CONSTRAINTS
+- Do not create or configure any git remote.
+- Do not upload files, paste raw transaction data into web tools, or use cloud services.
+- Do not move data outside this working directory.
+- Prefer local file reads and local commands only.
+- Ask before any networked action that is not strictly required.
+
+TASK
+- Update moneymap.yaml with the household, income, and transaction settings above.
+- Check whether any optional sections should be added (`bills`, `debts`, `projection.overrides`).
+- Explain what additional CSVs would improve accuracy.
+- Run the pipeline once the required files exist.
+
+VERIFICATION
+- Confirm which files were changed.
+- Confirm which command was run.
+- Summarize the key outputs generated in output/.
 ```
 
-Export transactions from your bank or budgeting app, drop the CSV in `data/`, then have Claude Code / OMP run:
-
-```bash
-moneymap run
-```
+Export transactions from your bank or budgeting app, drop the CSVs in `data/`, then have Claude Code / OMP run `moneymap run` locally.
 
 Output includes:
 - **Interactive dashboard** -- single HTML file with hover tooltips, visible-by-default trend lines, ranked YoY delta bars, and scenario headroom/overage cues
@@ -116,14 +137,29 @@ moneymap uses a three-tier approach:
 
 Categories with high year-over-year volatility (CV > 0.80) are automatically projected at the median instead of the weighted average, preventing outlier years from distorting the budget.
 
-## Privacy
+## Privacy and Security
 
 moneymap is local-first by design:
-- All processing happens on your machine -- no cloud services, no API calls
-- No bank credentials stored or requested -- you export CSVs yourself
-- No telemetry, no analytics, no tracking
-- All data stays in your working directory
-- If you add custom category rules, those stay local too
+- All processing happens on your machine -- no cloud services or hosted APIs are required
+- No bank credentials are stored or requested -- you export CSVs yourself
+- No telemetry, analytics, or background data sharing
+- All generated outputs stay in your working directory unless you explicitly move them
+- Custom category rules and templates stay local to your working directory
+
+When using Claude Code / OMP with real financial data:
+- Prefer a local session over cloud or browser-based workflows for sensitive households
+- Keep the repo local-only unless you have scrubbed or replaced all real data with samples
+- Review permissions carefully before approving network access or shell commands with side effects
+- Do not paste raw CSV contents, account numbers, or transaction exports into public chats, issues, or screenshots
+- Do not let the agent create a remote, push to GitHub, or fetch unrelated web content from a sensitive working directory
+- Use the repo instructions (`AGENTS.md`, `CLAUDE.md` if present) to keep the workflow constrained and repeatable
+
+Anti-patterns to avoid:
+- Vague prompts like "set this up" with no verification criteria
+- Letting the agent edit files before it has explored the repo and formed a plan
+- Using sample-data repos and sensitive-data repos interchangeably
+- Treating recurring merchant spend as a fixed subscription without checking cadence and amount stability
+- Committing or screenshotting household-specific outputs before redacting them
 
 ## Requirements
 
