@@ -112,7 +112,10 @@ def project_fixed(
     for bill in config.bills:
         rows.append(_make_fixed_row(bill.name, bill.category, _bill_monthly(bill)))
 
-    # 2. Auto-detected recurring fixed expenses
+    # 2. Auto-detected recurring fixed expenses.
+    #    Skip categories already covered by user-configured bills to avoid
+    #    double-counting (e.g., mortgage in config.bills AND in transactions).
+    configured_categories = frozenset(bill.category for bill in config.bills)
     if recurring_df is not None and not recurring_df.empty:
         df = recurring_df.copy()
         # Exclude pure transfers and income lines if those flags are present
@@ -122,13 +125,13 @@ def project_fixed(
             df = df[~df["is_income"].fillna(False).astype(bool)]
 
         if not df.empty:
-            # detect_recurring returns a summary frame (merchant, monthly_avg);
-            # raw transaction frames have description + amount + year_month.
             if "merchant" in df.columns and "monthly_avg" in df.columns:
                 # Summary path: one row per merchant, avg already computed.
                 for _, row in df.iterrows():
                     avg = float(row["monthly_avg"])
                     category = str(row["category"]) if "category" in df.columns else "Uncategorized"
+                    if category in configured_categories:
+                        continue  # Skip -- user bill already covers this category
                     rows.append(_make_fixed_row(str(row["merchant"]), category, [round(avg, 2)] * 12))
             else:
                 # Raw-transaction path: compute avg monthly per description.
@@ -227,8 +230,12 @@ def project_variable(
     monthly_df: pd.DataFrame,
     seasonal_df: pd.DataFrame | None,
     config: "MoneyMapConfig",
+    exclude_categories: frozenset[str] | None = None,
 ) -> pd.DataFrame:
     """Build the variable expense projection.
+
+    Excludes categories already covered by the fixed projection when
+    *exclude_categories* is provided -- prevents double-counting.
 
     monthly_df must have:
       - 'category' as a column or as the DataFrame index.
@@ -241,8 +248,8 @@ def project_variable(
     Projection formula per category:
       base_annual    = weighted average of historical year totals
                        (weight redistribution for zero-spend years)
-      inflated       = base_annual × (1 + inflation_rate)
-      scenario_annual = inflated × scenario_multiplier
+      inflated       = base_annual * (1 + inflation_rate)
+      scenario_annual = inflated * scenario_multiplier
       monthly        = scenario_annual distributed by seasonal indices
 
     Returns a DataFrame with columns:
@@ -262,6 +269,17 @@ def project_variable(
     if "category" in df.columns:
         df = df.set_index("category")
     # else assume it's already indexed by category
+
+    # Exclude categories already covered by the fixed layer.
+    if exclude_categories:
+        df = df[~df.index.isin(exclude_categories)]
+        if df.empty:
+            # All categories are fixed; return empty variable projection.
+            cols = ["category"]
+            for scen_name in config.projection.scenarios:
+                cols += [f"{scen_name}_{m}" for m in MONTHS]
+                cols += [f"{scen_name}_monthly_avg", f"{scen_name}_annual"]
+            return pd.DataFrame(columns=cols)
 
     # Pre-compute annual totals for each weighted year so _weighted_annual can
     # find them by column name without re-scanning monthly columns per row.
@@ -320,7 +338,15 @@ def project_all(
     Returns:
         {'fixed': fixed_df, 'variable': variable_df}
     """
-    return {
-        "fixed": project_fixed(config, recurring_df),
-        "variable": project_variable(monthly_df, seasonal_df, config),
-    }
+    fixed_df = project_fixed(config, recurring_df)
+
+    # Collect categories covered by the fixed layer so the variable layer
+    # does not double-count them.
+    fixed_cats: frozenset[str] = frozenset()
+    if not fixed_df.empty and "category" in fixed_df.columns:
+        fixed_cats = frozenset(fixed_df["category"].dropna().unique())
+
+    variable_df = project_variable(
+        monthly_df, seasonal_df, config, exclude_categories=fixed_cats
+    )
+    return {"fixed": fixed_df, "variable": variable_df}
