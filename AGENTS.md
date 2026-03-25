@@ -80,7 +80,7 @@ User CSVs (data/)
 1. Check Python version: `python --version` (needs 3.11+)
 2. Install: `pip install .` or `pip install -e .` for development
 3. Run sample: `moneymap run --sample`
-4. Show user the output directory -- point them at `budget_workbook.xlsx` first (most tangible)
+4. Show user the output directory -- point them at `budget_dashboard.html` first (interactive, most tangible), then `reports/budget_workbook.xlsx`
 
 **Common issues:**
 - Missing Python 3.11+: Recommend `pyenv` or system package manager
@@ -200,14 +200,16 @@ Review the budget CSVs (`budget_expected.csv`, etc.):
 
 **Goal:** User has polished documents ready for their purpose.
 
-Key outputs in `output/reports/`:
+Key outputs in `output/`:
 
 | File | Audience | What it is |
 |---|---|---|
-| `budget_workbook.xlsx` | Financial advisor | Formatted Excel budget with monthly projections, debt schedule, income summary |
-| `budget_analysis.md` / `.docx` | Family | Narrative report: trends, top expenses, scenarios, action items |
-| `advisor_data_export.md` | Financial advisor | Pre-filled data gathering form with category totals |
-| `subscription_review.md` | Family | Subscription audit with cancel/keep recommendations |
+| `budget_dashboard.html` | Everyone | Interactive HTML dashboard with 10 Plotly charts -- open in any browser, hover for details |
+| `reports/budget_workbook.xlsx` | Financial advisor | Formatted Excel budget with monthly projections, debt schedule, income summary |
+| `reports/budget_analysis.md` / `.docx` | Family | Narrative report: trends, top expenses, scenarios, action items |
+| `reports/advisor_data_export.md` | Financial advisor | Pre-filled data gathering form with category totals |
+| `reports/subscription_review.md` | Family | Subscription audit with cancel/keep recommendations |
+| `charts/*.png` | Print / embed | Static chart images (spending donut, trends, seasonal, debt payoff) |
 
 **Optional: Financial literacy guide**
 ```bash
