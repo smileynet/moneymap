@@ -157,7 +157,13 @@ def run(
                 cfg, output_dir, working_dir,
                 analysis_data=analysis_data,
             )
+            # Interactive HTML dashboard
+            from moneymap.dashboard import generate_dashboard
+            dash_path = generate_dashboard(
+                budgets, monthly_df, seasonal_df, subs_df, cfg, output_dir,
+            )
             typer.echo(f"  Reports written to {output_dir}/reports/")
+            typer.echo(f"  Dashboard: {dash_path}")
 
     except typer.Exit:
         raise
