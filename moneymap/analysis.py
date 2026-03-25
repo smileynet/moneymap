@@ -44,6 +44,18 @@ def _expense_rows(df: pd.DataFrame) -> pd.DataFrame:
     return df[mask & (df["amount"] > 0)].copy()
 
 
+def _cat_col(df: pd.DataFrame) -> str:
+    """Return the best category column name available.
+
+    Prefers 'budget_category' (taxonomy-mapped) over 'category' (raw source app).
+    Falls back to 'category' for backward compatibility with DataFrames that
+    haven't been through the categorization pipeline.
+    """
+    if "budget_category" in df.columns:
+        return "budget_category"
+    return "category"
+
+
 def _months_between(ym_min: str, ym_max: str) -> int:
     """Calendar months from ym_min to ym_max inclusive (YYYY-MM format)."""
     y0, m0 = int(ym_min[:4]), int(ym_min[5:7])
@@ -93,11 +105,13 @@ def monthly_spend(df: pd.DataFrame) -> pd.DataFrame:
     if expenses.empty:
         return pd.DataFrame()
 
+    cat = _cat_col(expenses)
     pivot = (
-        expenses.groupby(["category", "year_month"])["amount"]
+        expenses.groupby([cat, "year_month"])["amount"]
         .sum()
         .unstack(fill_value=0.0)
     )
+    pivot.index.name = "category"
 
     # Fill any month gaps so the range is contiguous
     ym_min = expenses["year_month"].min()
@@ -240,6 +254,14 @@ def detect_recurring(df: pd.DataFrame) -> pd.DataFrame:
     if expenses.empty:
         return pd.DataFrame()
 
+    # Build a lookup: description -> most common budget category
+    cat = _cat_col(expenses)
+    desc_cat = (
+        expenses.groupby("description")[cat]
+        .agg(lambda x: x.mode().iloc[0] if len(x.mode()) > 0 else "Uncategorized")
+        .to_dict()
+    )
+
     # Per-merchant, per-month aggregates
     monthly = (
         expenses.groupby(["description", "year_month"])
@@ -298,6 +320,7 @@ def detect_recurring(df: pd.DataFrame) -> pd.DataFrame:
         records.append({
             "merchant": desc,
             "merchant_key": _first_significant_word(str(desc)),
+            "category": desc_cat.get(desc, "Uncategorized"),
             "monthly_avg": round(avg_monthly, 2),
             "annual_est": round(avg_monthly * 12, 2),
             "months_active": months_active,
@@ -362,7 +385,7 @@ def detect_anomalies(
             "date": r["date"],
             "description": r["description"],
             "amount": r["amount"],
-            "category": r["category"],
+            "category": r.get("budget_category", r.get("category", "Uncategorized")),
             "anomaly_type": "large_transaction",
             "detail": f"Amount ${r['amount']:,.0f} exceeds threshold ${large_threshold:,.0f}",
         })
@@ -387,17 +410,18 @@ def detect_anomalies(
                 "date": r["date"],
                 "description": r["description"],
                 "amount": r["amount"],
-                "category": r["category"],
+                "category": r.get("budget_category", r.get("category", "Uncategorized")),
                 "anomaly_type": "new_merchant",
                 "detail": f"First (and only) year seen: {most_recent_year}",
             })
 
     # ── C: Monthly spending swings ────────────────────────────────────────
+    cat = _cat_col(expenses)
     cat_month = (
-        expenses.groupby(["category", "year_month"])["amount"]
+        expenses.groupby([cat, "year_month"])["amount"]
         .sum()
         .reset_index()
-        .rename(columns={"amount": "month_total"})
+        .rename(columns={"amount": "month_total", cat: "category"})
     )
     cat_avg = (
         cat_month.groupby("category")["month_total"]
@@ -415,7 +439,7 @@ def detect_anomalies(
         # Emit a representative row for the swing month — use the largest single
         # transaction in that category/month as the anchor.
         anchor = expenses[
-            (expenses["category"] == r["category"])
+            (expenses[_cat_col(expenses)] == r["category"])
             & (expenses["year_month"] == r["year_month"])
         ].nlargest(1, "amount")
         if anchor.empty:

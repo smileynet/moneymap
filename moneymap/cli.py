@@ -220,12 +220,35 @@ def _print_summary(cfg, budgets: dict, analysis_data: dict) -> None:
 def _starter_config() -> str:
     import datetime
     year = datetime.date.today().year + 1
-    return f"""household: My Household
-income: 100000
-projection_year: {year}
+    return f"""# moneymap configuration
+# Docs: https://github.com/sambiggins/moneymap#configuration
+
+# -- Required: your household --
+household: "My Household"
+income: 100000              # Annual take-home pay (after tax, 401k)
+
+# -- Required: your transaction data --
+# Export from your bank or budgeting app, drop CSVs in data/.
+# Supported formats: rocket_money, mint, ynab, amex, generic
 transactions:
   - file: data/transactions.csv
     format: generic
+
+# -- Optional: known fixed bills (improves projection accuracy) --
+# bills:
+#   - name: \"Mortgage\"
+#     amount: 2500
+#     category: \"Mortgage/rent\"
+
+# -- Optional: debts for payoff projection --
+# debts:
+#   - name: \"Credit Card\"
+#     balance: 5000
+#     apr: 22.99
+#     payment: 500
+
+# -- Optional: override projection year (default: next calendar year) --
+# projection_year: {year}
 """
 
 
