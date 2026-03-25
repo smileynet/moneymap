@@ -386,7 +386,7 @@ For parents teaching kids about household finances using real budget data. 4 sec
 
 ### Phase 6: Reports + charts (M)
 - reports.py: Jinja2 template renderer -> Markdown -> DOCX, XLSX from budget CSVs
-- Charts from CSVs (matplotlib: donut, waterfall, debt payoff; plotly: sankey)
+- Charts from CSVs (matplotlib: donut, ranked YoY delta bars, debt payoff; plotly: sankey)
 - All 4 templates created with sample content
 
 ### Phase 7: Testing + docs (M)

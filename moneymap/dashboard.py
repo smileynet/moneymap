@@ -70,11 +70,19 @@ def _esc(s: str) -> str:
 
 
 def _fmt(n: float) -> str:
-    return f"${n:,.0f}"
+    return f"${n:,.2f}"
 
 
-def _pct(n: float) -> str:
-    return f"{n:+.1f}%" if n != 0 else "0%"
+def _pct(n: float, signed: bool = False) -> str:
+    if n == 0:
+        return "0.00%"
+    sign = "+" if signed else ""
+    return f"{n:{sign},.2f}%"
+
+
+def _fmt_delta(n: float) -> str:
+    sign = "+" if n >= 0 else "-"
+    return f"{sign}${abs(n):,.2f}"
 
 
 # ---------------------------------------------------------------------------
@@ -141,7 +149,7 @@ def _kpi_cards(config: MoneyMapConfig, budget_df: pd.DataFrame) -> str:
         {card("Income", _fmt(config.income), C["green"], "Annual take-home")}
         {card("Spending", _fmt(spending), C["red"], f"{config.projection_year} projected")}
         {card("Surplus", _fmt(surplus), C["teal"] if surplus >= 0 else C["red"],
-              "Deficit" if surplus < 0 else f"{rate:.0f}% savings rate")}
+              "Deficit" if surplus < 0 else f"{rate:,.2f}% savings rate")}
         {card("Debts", _fmt(sum(d.balance for d in config.debts)) if config.debts else "$0",
               C["yellow"] if config.debts else C["teal"],
               f"{len(config.debts)} accounts" if config.debts else "Debt-free")}
@@ -161,7 +169,7 @@ def _spending_donut(items: pd.DataFrame) -> go.Figure:
         marker=dict(colors=colors, line=dict(color=C["bg"], width=2)),
         textinfo="label+percent", textposition="outside",
         textfont=dict(size=11),
-        hovertemplate="<b>%{label}</b><br>%{value:$,.0f}/yr<br>%{percent}<extra></extra>",
+        hovertemplate="<b>%{label}</b><br>%{value:$,.2f}/yr<br>%{percent:.2%}<extra></extra>",
         sort=False,
     ))
     total = sum(values)
@@ -187,9 +195,9 @@ def _monthly_trend(monthly_df: pd.DataFrame) -> go.Figure:
         name="Total spending", mode="lines", fill="tozeroy",
         line=dict(color=C["blue"], width=2),
         fillcolor=f"rgba(40,140,250,0.12)",
-        hovertemplate="<b>%{x}</b><br>Total: $%{y:,.0f}<extra></extra>",
+        hovertemplate="<b>%{x}</b><br>Total: $%{y:,.2f}<extra></extra>",
     ))
-    # Top 5 as toggleable lines
+    # Top 5 shown by default; use legend to focus if needed
     annual = monthly_df[month_cols].sum(axis=1)
     for i, cat in enumerate(annual.nlargest(5).index):
         vals = monthly_df.loc[cat, month_cols]
@@ -197,47 +205,59 @@ def _monthly_trend(monthly_df: pd.DataFrame) -> go.Figure:
             x=vals.index.tolist(), y=vals.values.tolist(),
             name=str(cat)[:25], mode="lines",
             line=dict(color=CAT_COLORS[i + 1], width=1.5, dash="dot"),
-            hovertemplate=f"<b>{str(cat)[:25]}</b><br>%{{x}}: $%{{y:,.0f}}<extra></extra>",
-            visible="legendonly",
+            hovertemplate=f"<b>{str(cat)[:25]}</b><br>%{{x}}: $%{{y:,.2f}}<extra></extra>",
         ))
     fig.update_layout(
-        yaxis=dict(tickformat="$,.0f", title="Monthly spending"),
+        yaxis=dict(tickformat="$,.2f", title="Monthly spending"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="left", x=0, font_size=11),
     )
     return _theme(fig, 380)
 
 
 def _waterfall_yoy(monthly_df: pd.DataFrame) -> go.Figure | None:
-    """What drove the spending change year over year?"""
+    """Show ranked year-over-year deltas on a shared zero baseline."""
     changes = _yoy_changes(monthly_df)
     if not changes:
         return None
-    # Top 8 movers + net
-    top = changes[:8]
-    if not top:
+
+    prev_yr, curr_yr = changes[0]["prev_yr"], changes[0]["curr_yr"]
+    net = round(sum(c["delta"] for c in changes), 2)
+    movers = [c for c in changes if abs(c["delta"]) >= 100] or changes[:8]
+    top_increases = sorted((c for c in movers if c["delta"] > 0), key=lambda c: c["delta"], reverse=True)[:6]
+    top_decreases = sorted((c for c in movers if c["delta"] < 0), key=lambda c: c["delta"])[:2]
+    selected = top_decreases + top_increases
+    if not selected:
         return None
-    prev_yr, curr_yr = top[0]["prev_yr"], top[0]["curr_yr"]
-    net = sum(c["delta"] for c in changes)
 
-    labels = [c["category"][:20] for c in top] + ["Net change"]
-    values = [c["delta"] for c in top] + [net]
-    measures = ["relative"] * len(top) + ["total"]
+    labels = [c["category"][:24] for c in selected]
+    values = [round(c["delta"], 2) for c in selected]
+    colors = [C["green"] if value < 0 else C["orange"] for value in values]
+    text = [_fmt_delta(value) for value in values]
 
-    fig = go.Figure(go.Waterfall(
-        x=labels, y=values, measure=measures,
-        increasing=dict(marker_color=C["red"]),
-        decreasing=dict(marker_color=C["green"]),
-        totals=dict(marker_color=C["blue"]),
-        connector=dict(line=dict(color=C["grid"])),
-        texttemplate="%{y:$+,.0f}", textposition="outside", textfont_size=11,
-        hovertemplate="<b>%{x}</b><br>%{y:$+,.0f}<extra></extra>",
+    fig = go.Figure(go.Bar(
+        y=labels,
+        x=values,
+        orientation="h",
+        marker_color=colors,
+        text=text,
+        textposition="outside",
+        textfont_size=11,
+        hovertemplate="<b>%{y}</b><br>Change vs prior year: %{x:$+,.2f}<extra></extra>",
     ))
+    fig.add_vline(x=0, line_width=1, line_color=C["muted"], opacity=0.8)
+    fig.add_annotation(
+        xref="paper", yref="paper", x=1, y=1.14, xanchor="right",
+        text=f"Net change: {_fmt_delta(net)}",
+        showarrow=False, font=dict(size=12, color=C["text"]),
+        bgcolor=C["surface"], bordercolor=C["grid"], borderwidth=1, borderpad=6,
+    )
     fig.update_layout(
-        title=f"What changed: {prev_yr} to {curr_yr}",
-        yaxis=dict(tickformat="$,.0f"),
+        title=f"Actionable category creep: {prev_yr} → {curr_yr}",
+        xaxis=dict(tickformat="$,.2f", title=f"Change in annual spending ({curr_yr} vs {prev_yr})"),
+        yaxis=dict(autorange="reversed"),
         showlegend=False,
     )
-    return _theme(fig, 400)
+    return _theme(fig, max(340, len(labels) * 42 + 120))
 
 
 def _seasonal_heatmap(seasonal_df: pd.DataFrame) -> go.Figure | None:
@@ -262,7 +282,7 @@ def _seasonal_heatmap(seasonal_df: pd.DataFrame) -> go.Figure | None:
         z=z, x=month_cols, y=cats,
         colorscale=[[0, C["surface"]], [0.5, C["blue"]], [1, C["red"]]],
         hovertemplate="<b>%{y}</b><br>%{x}: %{z:.2f}x avg<extra></extra>",
-        colorbar=dict(title="Index", tickformat=".1f"),
+        colorbar=dict(title="Index", tickformat=".2f"),
     ))
     fig.update_layout(yaxis=dict(autorange="reversed"))
     return _theme(fig, max(300, len(cats) * 40 + 80))
@@ -310,7 +330,7 @@ def _sankey(items: pd.DataFrame, config: MoneyMapConfig) -> go.Figure:
 
 
 def _scenario_range(budgets: dict, config: MoneyMapConfig) -> go.Figure | None:
-    """What's the range of outcomes?"""
+    """Show planned spending plus headroom/overage relative to income."""
     if len(budgets) < 2:
         return None
     scenarios = []
@@ -319,32 +339,53 @@ def _scenario_range(budgets: dict, config: MoneyMapConfig) -> go.Figure | None:
         scenarios.append({"name": name.title(), "spending": gt, "surplus": config.income - gt})
     scenarios.sort(key=lambda s: s["spending"])
 
-    lo, mid, hi = scenarios[0], scenarios[len(scenarios) // 2], scenarios[-1]
     labels = [s["name"] for s in scenarios]
     spending = [s["spending"] for s in scenarios]
-    surplus = [s["surplus"] for s in scenarios]
+    headroom = [max(config.income - value, 0) for value in spending]
+    overage = [max(value - config.income, 0) for value in spending]
 
     fig = go.Figure()
-    # Spending bars
     fig.add_trace(go.Bar(
-        y=labels, x=spending, orientation="h", name="Spending",
-        marker_color=C["red"], text=[_fmt(v) for v in spending],
+        y=labels, x=spending, orientation="h", name="Planned spending",
+        marker_color=C["blue"], text=[_fmt(v) for v in spending],
         textposition="inside", textfont=dict(color="white", size=14),
-        hovertemplate="<b>%{y}</b><br>Spending: %{x:$,.0f}<extra></extra>",
+        hovertemplate="<b>%{y}</b><br>Planned spending: %{x:$,.2f}<extra></extra>",
     ))
-    # Surplus markers
+    fig.add_trace(go.Bar(
+        y=labels, x=headroom, base=spending, orientation="h", name="Headroom below income",
+        marker_color=C["teal"], text=[_fmt(v) if v > 0 else "" for v in headroom],
+        textposition="outside", textfont=dict(color=C["teal"], size=11),
+        hovertemplate="<b>%{y}</b><br>Headroom: %{x:$,.2f}<extra></extra>",
+    ))
+    fig.add_trace(go.Bar(
+        y=labels, x=overage, base=[config.income] * len(labels), orientation="h", name="Over income",
+        marker_color=C["yellow"], text=[_fmt(v) if v > 0 else "" for v in overage],
+        textposition="outside", textfont=dict(color=C["yellow"], size=11),
+        hovertemplate="<b>%{y}</b><br>Over income: %{x:$,.2f}<extra></extra>",
+    ))
     fig.add_trace(go.Scatter(
         y=labels, x=[config.income] * len(labels), mode="markers",
         marker=dict(symbol="line-ns", size=20, line_width=3, color=C["green"]),
         name=f"Income ({_fmt(config.income)})",
-        hovertemplate="Income: %{x:$,.0f}<extra></extra>",
+        hovertemplate="Income: %{x:$,.2f}<extra></extra>",
     ))
+    for label, value, surplus in zip(labels, spending, [s["surplus"] for s in scenarios], strict=False):
+        status = f"Surplus {_fmt(surplus)}" if surplus >= 0 else f"Deficit {_fmt(abs(surplus))}"
+        status_color = C["teal"] if surplus >= 0 else C["yellow"]
+        fig.add_annotation(
+            x=value, y=label,
+            xanchor="right" if surplus >= 0 else "left",
+            xshift=-8 if surplus >= 0 else 8,
+            text=status, showarrow=False,
+            font=dict(size=11, color=status_color),
+            bgcolor=C["surface"],
+        )
     fig.update_layout(
-        xaxis=dict(tickformat="$,.0f", title="Annual amount"),
+        xaxis=dict(tickformat="$,.2f", title="Annual amount"),
         barmode="overlay", showlegend=True,
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
     )
-    return _theme(fig, 250)
+    return _theme(fig, 290)
 
 
 def _subscriptions(subs_df: pd.DataFrame | None) -> go.Figure | None:
@@ -362,11 +403,11 @@ def _subscriptions(subs_df: pd.DataFrame | None) -> go.Figure | None:
     fig = go.Figure(go.Bar(
         y=names, x=costs, orientation="h",
         marker_color=C["blue"],
-        text=[f"${v:,.0f}/yr" for v in costs], textposition="outside", textfont_size=11,
-        hovertemplate="<b>%{y}</b><br>%{x:$,.0f}/yr<extra></extra>",
+        text=[f"${v:,.2f}/yr" for v in costs], textposition="outside", textfont_size=11,
+        hovertemplate="<b>%{y}</b><br>%{x:$,.2f}/yr<extra></extra>",
     ))
     total = df[cost_col].sum()
-    fig.update_layout(xaxis=dict(tickformat="$,.0f"))
+    fig.update_layout(xaxis=dict(tickformat="$,.2f"))
     return _theme(fig, max(300, len(names) * 32 + 80))
 
 
@@ -402,7 +443,7 @@ def _debt_payoff(config: MoneyMapConfig) -> go.Figure | None:
             x=month_labels, y=bals, name=name[:20],
             fill="tozeroy" if i == 0 else "tonexty",
             line=dict(color=CAT_COLORS[i], width=1.5),
-            hovertemplate=f"<b>{name[:20]}</b><br>Month %{{x}}: $%{{y:,.0f}}<extra></extra>",
+            hovertemplate=f"<b>{name[:20]}</b><br>Month %{{x}}: $%{{y:,.2f}}<extra></extra>",
         ))
         if po is not None:
             fig.add_annotation(x=f"M{po}", y=0, text=f"{name[:12]} paid off",
@@ -410,7 +451,7 @@ def _debt_payoff(config: MoneyMapConfig) -> go.Figure | None:
                                font=dict(size=10, color=C["green"]))
 
     fig.update_layout(
-        yaxis=dict(tickformat="$,.0f", title="Balance"),
+        yaxis=dict(tickformat="$,.2f", title="Balance"),
         xaxis_title="Months from now",
         legend=dict(orientation="h", yanchor="bottom", y=1.02, font_size=11),
     )
@@ -427,7 +468,7 @@ def _insight_spending(items: pd.DataFrame, config: MoneyMapConfig) -> str:
     spending = items["annual"].sum()
     pct = spending / config.income * 100 if config.income else 0
     return f"Top 3 categories account for {_fmt(top.iloc[:3]['annual'].sum())} " \
-           f"({top.iloc[:3]['annual'].sum() / spending * 100:.0f}% of spending): {top_names}."
+           f"({_pct(top.iloc[:3]['annual'].sum() / spending * 100)} of spending): {top_names}."
 
 
 def _insight_trend(monthly_df: pd.DataFrame) -> str:
@@ -439,8 +480,8 @@ def _insight_trend(monthly_df: pd.DataFrame) -> str:
     delta = yt[curr] - yt[prev]
     pct = delta / yt[prev] * 100 if yt[prev] > 0 else 0
     direction = "up" if delta > 0 else "down"
-    return f"Spending went {direction} {_fmt(abs(delta))} ({pct:+.1f}%) from {prev} to {curr}. " \
-           f"Tap legend items to see individual category trends."
+    return f"Spending went {direction} {_fmt(abs(delta))} ({_pct(pct, signed=True)}) from {prev} to {curr}. " \
+           f"All trend lines are shown by default; use the legend to focus on specific categories."
 
 
 def _insight_waterfall(monthly_df: pd.DataFrame) -> str:
@@ -448,10 +489,14 @@ def _insight_waterfall(monthly_df: pd.DataFrame) -> str:
     if not changes:
         return ""
     growers = [c for c in changes if c["delta"] > 100][:3]
+    reducers = [c for c in changes if c["delta"] < -100][:2]
     if not growers:
         return "Spending was relatively stable across categories."
-    parts = [f"{c['category']} (+{_fmt(c['delta'])})" for c in growers]
-    return f"Biggest increases: {', '.join(parts)}. These are the first places to look for savings."
+    parts = [f"{c['category']} ({_fmt_delta(c['delta'])})" for c in growers]
+    insight = f"Each bar shows a year-over-year category delta on a shared zero baseline. Biggest increases: {', '.join(parts)}."
+    if reducers:
+        insight += " Offsets came from: " + ", ".join(f"{c['category']} ({_fmt_delta(c['delta'])})" for c in reducers) + "."
+    return insight
 
 
 def _insight_scenarios(budgets: dict, config: MoneyMapConfig) -> str:
@@ -460,7 +505,7 @@ def _insight_scenarios(budgets: dict, config: MoneyMapConfig) -> str:
     worst = max(totals, key=totals.get)
     gap = totals[worst] - totals[best]
     return f"The gap between {best} and {worst} scenarios is {_fmt(gap)}/yr. " \
-           f"This is the range of control you have through spending decisions."
+           f"Blue shows planned spending, teal shows room below income, and yellow marks scenarios that run over income."
 
 
 def _insight_debt(config: MoneyMapConfig) -> str:
@@ -469,7 +514,7 @@ def _insight_debt(config: MoneyMapConfig) -> str:
     total = sum(d.balance for d in config.debts)
     highest = max(config.debts, key=lambda d: d.apr)
     monthly_interest = total * (highest.apr / 100 / 12)
-    return f"Total debt: {_fmt(total)}. Highest rate: {highest.name} at {highest.apr}% APR " \
+    return f"Total debt: {_fmt(total)}. Highest rate: {highest.name} at {_pct(highest.apr)} APR " \
            f"(~{_fmt(monthly_interest)}/mo in interest alone). Pay this one first."
 
 
@@ -630,6 +675,9 @@ def generate_dashboard(
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>{_esc(config.household)} Budget Dashboard</title>
 {plotly_js}
 {CSS}

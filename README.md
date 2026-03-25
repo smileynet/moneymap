@@ -37,13 +37,13 @@ moneymap run
 ```
 
 Output includes:
-- **Interactive dashboard** -- single HTML file with hover tooltips, click-to-filter charts
+- **Interactive dashboard** -- single HTML file with hover tooltips, visible-by-default trend lines, ranked YoY delta bars, and scenario headroom/overage cues
 - **Excel budget** with monthly projections and debt schedule
 - **Narrative report** with trends, top expenses, and action items
 - **Charts** -- spending donut, monthly trends, seasonal radar, cash flow Sankey, debt payoff
 - **Subscription audit** with cancel/keep recommendations
 
-![Dashboard Preview](examples/sample_output/dashboard_preview.png)
+![Sample Spending Breakdown](examples/sample_output/spending_breakdown.png)
 
 ## What It Does
 

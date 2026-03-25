@@ -204,7 +204,7 @@ Key outputs in `output/`:
 
 | File | Audience | What it is |
 |---|---|---|
-| `budget_dashboard.html` | Everyone | Interactive HTML dashboard with 10 Plotly charts -- open in any browser, hover for details |
+| `budget_dashboard.html` | Everyone | Interactive HTML dashboard with KPI cards and 9 Plotly charts -- open in any browser, hover for details |
 | `reports/budget_workbook.xlsx` | Financial advisor | Formatted Excel budget with monthly projections, debt schedule, income summary |
 | `reports/budget_analysis.md` / `.docx` | Family | Narrative report: trends, top expenses, scenarios, action items |
 | `reports/advisor_data_export.md` | Financial advisor | Pre-filled data gathering form with category totals |
