@@ -22,7 +22,7 @@ import matplotlib.ticker as mticker
 import numpy as np
 import pandas as pd
 import xlsxwriter
-from jinja2 import Environment, FileSystemLoader, Undefined
+from jinja2 import Environment, FileSystemLoader
 
 from moneymap.config import MoneyMapConfig, defaults_path
 
@@ -568,7 +568,8 @@ def _jinja_env(working_dir: Path | None) -> Environment:
 
     return Environment(
         loader=FileSystemLoader(search_paths),
-        undefined=Undefined,
+        # No undefined= set -- Jinja2 will raise on missing variables,
+        # which is what we want (forces us to pass all template data).
         autoescape=False,
     )
 
@@ -579,6 +580,7 @@ def generate_reports(
     config: MoneyMapConfig,
     output_dir: Path | str,
     working_dir: Path | str | None = None,
+    budgets: dict[str, pd.DataFrame] | None = None,
 ) -> list[str]:
     """Render Jinja2 Markdown templates and optionally convert to .docx.
 
@@ -616,11 +618,23 @@ def generate_reports(
     surplus = config.income - total_spending
     surplus_pct = surplus / config.income * 100 if config.income else 0.0
 
-    # Categories list from analysis_data (may be empty)
+    # Categories list from analysis_data (year_over_year DataFrame)
     cat_df: pd.DataFrame = analysis_data.get("categories", pd.DataFrame())
-    categories = (
-        cat_df.to_dict("records") if not cat_df.empty else []
-    )
+    categories: list[dict] = []
+    if not cat_df.empty and "category" in cat_df.columns:
+        # Find the most recent full year column for 'annual'
+        year_cols = [c for c in cat_df.columns if c.isdigit()]
+        most_recent = max(year_cols) if year_cols else None
+        for _, row in cat_df.iterrows():
+            annual = float(row[most_recent]) if most_recent else 0.0
+            gr = row.get("growth_rate")
+            categories.append({
+                "name": str(row["category"]),
+                "annual": annual,
+                "monthly_avg": round(annual / 12, 2),
+                "yoy_change": round(float(gr) * 100, 1) if gr is not None and gr == gr else None,
+            })
+        categories.sort(key=lambda c: c["annual"], reverse=True)
 
     # Subscriptions
     subs_df: pd.DataFrame = analysis_data.get("subscriptions", pd.DataFrame())
@@ -629,15 +643,25 @@ def generate_reports(
         subs_df["annual_cost"].sum() if "annual_cost" in subs_df.columns else 0.0
     )
 
-    # Scenarios from budget if provided; fall back to config
+    # Scenarios: read actual totals from budget DataFrames when available
     scenario_map: dict[str, dict[str, float]] = {}
-    for scenario_name, multiplier in config.projection.scenarios.items():
-        projected = total_spending * multiplier
-        scenario_map[scenario_name] = {
-            "spending": projected,
-            "surplus": config.income - projected,
-            "multiplier": multiplier,
-        }
+    if budgets:
+        for scenario_name, sdf in budgets.items():
+            if sdf is not None and not sdf.empty:
+                gt = sdf.loc[sdf["row_type"] == "grand_total", "annual"]
+                scen_spending = float(gt.iloc[0]) if not gt.empty else total_spending
+                scenario_map[scenario_name] = {
+                    "spending": scen_spending,
+                    "surplus": config.income - scen_spending,
+                }
+    if not scenario_map:
+        # Fall back to multiplier-based estimate
+        for scenario_name, multiplier in config.projection.scenarios.items():
+            projected = total_spending * multiplier
+            scenario_map[scenario_name] = {
+                "spending": projected,
+                "surplus": config.income - projected,
+            }
 
     # Top categories (for financial_literacy_guide)
     top_categories = sorted(categories, key=lambda c: c.get("annual", 0), reverse=True)[:5]
@@ -723,20 +747,22 @@ def generate_all(
     config: MoneyMapConfig,
     output_dir: Path | str,
     working_dir: Path | str | None = None,
+    analysis_data: dict[str, Any] | None = None,
 ) -> dict[str, list[str]]:
     """Run all report generators and return paths grouped by type.
 
     Args:
         budgets: Dict mapping scenario name to budget DataFrame.
-            Expected keys: ``'expected'``, ``'conservative'``, ``'lean'``.
         monthly_df: Monthly transactions DataFrame or None.
         recurring_df: Recurring-items DataFrame or None.
         subs_df: Subscriptions DataFrame or None.
         config: Loaded MoneyMapConfig.
         output_dir: Root output directory.
         working_dir: Optional directory for config/template overrides.
+        analysis_data: Optional dict with 'categories', 'subscriptions', etc.
 
     Returns:
+        Dict mapping output type to list of file paths.
     """
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -767,13 +793,14 @@ def generate_all(
         warnings.warn(f"generate_charts failed: {exc}", stacklevel=2)
 
     # 3. Markdown reports
-    analysis_data: dict[str, Any] = {}
-    if subs_df is not None:
+    if analysis_data is None:
+        analysis_data = {}
+    if subs_df is not None and "subscriptions" not in analysis_data:
         analysis_data["subscriptions"] = subs_df
     report_paths: list[str] = []
     try:
         report_paths = generate_reports(budget_df, analysis_data, config,
-                                        reports_dir, working_dir)
+                                        reports_dir, working_dir, budgets=budgets)
     except Exception as exc:  # noqa: BLE001
         import warnings
         warnings.warn(f"generate_reports failed: {exc}", stacklevel=2)

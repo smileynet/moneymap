@@ -119,11 +119,13 @@ def run(
             recurring_df = analysis.detect_recurring(transactions_df)
             subs_df = subscriptions.detect_subscriptions(recurring_df, transactions_df)
             subs_df = subscriptions.audit_subscriptions(subs_df, transactions_df)
+            yoy_df = analysis.year_over_year(monthly_df)
             analysis_data = {
                 "monthly": monthly_df,
                 "seasonal": seasonal_df,
                 "recurring": recurring_df,
                 "subscriptions": subs_df,
+                "categories": yoy_df,
             }
 
         if step in ("all", "project"):
@@ -153,6 +155,7 @@ def run(
             reports.generate_all(
                 budgets, monthly_df, recurring_df, subs_df,
                 cfg, output_dir, working_dir,
+                analysis_data=analysis_data,
             )
             typer.echo(f"  Reports written to {output_dir}/reports/")
 
