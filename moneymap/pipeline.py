@@ -298,6 +298,8 @@ def run_pipeline(
     frames: list[pd.DataFrame] = []
     for account_cfg in config.transactions:
         path = Path(account_cfg.file)
+        if not path.is_absolute() and working_dir:
+            path = Path(working_dir) / path
         if not path.exists():
             raise FileNotFoundError(f"Transaction file not found: {path}")
 

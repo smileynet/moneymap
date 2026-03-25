@@ -18,7 +18,7 @@ from pathlib import Path
 import typer
 
 from moneymap import reports  # reports.py is built alongside this module
-from moneymap.config import defaults_path, load_config
+from moneymap.config import defaults_path, load_config, load_taxonomy
 
 app = typer.Typer(help="moneymap -- Map where your money goes")
 
@@ -97,55 +97,73 @@ def run(
     # ---- Pipeline execution -----------------------------------------------
     try:
         transactions_df = None
-        analysis_data: dict = {}
+        monthly_df = None
+        seasonal_df = None
+        recurring_df = None
         subs_df = None
-        projection_data = None
         budgets: dict = {}
+        analysis_data: dict = {}
 
         if step in ("all", "import"):
             typer.echo("Step: import")
-            transactions_df = pipeline.run(cfg, working_dir)
+            transactions_df = pipeline.run_pipeline(cfg, working_dir)
+            typer.echo(f"  Loaded {len(transactions_df)} transactions")
 
         if step in ("all", "analyze"):
-            if transactions_df is None and step == "analyze":
-                typer.echo("Error: --step analyze requires transactions; run import first.", err=True)
+            if transactions_df is None:
+                typer.echo("Error: --step analyze requires import first.", err=True)
                 raise typer.Exit(code=1)
             typer.echo("Step: analyze")
-            analysis_data = analysis.run(transactions_df, cfg)
-            subs_df = subscriptions.run(transactions_df, cfg)
+            monthly_df = analysis.monthly_spend(transactions_df)
+            seasonal_df = analysis.seasonal_patterns(monthly_df)
+            recurring_df = analysis.detect_recurring(transactions_df)
+            subs_df = subscriptions.detect_subscriptions(recurring_df, transactions_df)
+            subs_df = subscriptions.audit_subscriptions(subs_df, transactions_df)
+            analysis_data = {
+                "monthly": monthly_df,
+                "seasonal": seasonal_df,
+                "recurring": recurring_df,
+                "subscriptions": subs_df,
+            }
 
         if step in ("all", "project"):
-            if transactions_df is None and step == "project":
-                typer.echo("Error: --step project requires transactions; run import first.", err=True)
+            if transactions_df is None:
+                typer.echo("Error: --step project requires import first.", err=True)
                 raise typer.Exit(code=1)
             typer.echo("Step: project")
-            projection_data = projection.run(transactions_df, cfg)
+            if monthly_df is None:
+                monthly_df = analysis.monthly_spend(transactions_df)
+            if seasonal_df is None:
+                seasonal_df = analysis.seasonal_patterns(monthly_df)
+            if recurring_df is None:
+                recurring_df = analysis.detect_recurring(transactions_df)
+            proj = projection.project_all(cfg, monthly_df, seasonal_df, recurring_df)
+            taxonomy = load_taxonomy(working_dir)
+            budgets = budget.build_all_scenarios(
+                proj["fixed"], proj["variable"], taxonomy, cfg
+            )
+            budget.write_budget_csvs(budgets, output_dir)
+            typer.echo(f"  Wrote {len(budgets)} scenario CSVs to {output_dir}/")
 
         if step in ("all", "report"):
-            if projection_data is None and step == "report":
-                typer.echo("Error: --step report requires projection data; run project first.", err=True)
+            if not budgets:
+                typer.echo("Error: --step report requires project first.", err=True)
                 raise typer.Exit(code=1)
             typer.echo("Step: report")
-            budgets = budget.build_budgets(projection_data, cfg)
             reports.generate_all(
-                budgets,
-                transactions_df,
-                None,
-                subs_df,
-                cfg,
-                output_dir,
-                working_dir,
+                budgets, monthly_df, recurring_df, subs_df,
+                cfg, output_dir, working_dir,
             )
+            typer.echo(f"  Reports written to {output_dir}/reports/")
 
     except typer.Exit:
         raise
     except Exception as exc:  # noqa: BLE001
         typer.echo(f"Pipeline error: {exc}", err=True)
+        import traceback; traceback.print_exc()
         raise typer.Exit(code=1)
 
-    # ---- Rich summary table -----------------------------------------------
     _print_summary(cfg, budgets, analysis_data)
-
 
 def _print_summary(cfg, budgets: dict, analysis_data: dict) -> None:
     """Print a Rich console summary table after a successful run."""
