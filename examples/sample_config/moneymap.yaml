@@ -1,0 +1,25 @@
+household: "Armisen-Brownstein"
+income: 120000
+transactions:
+  - file: data/transactions.csv
+    format: rocket_money
+  - file: data/amex_activity.csv
+    format: amex
+
+bills:
+  - name: "Mortgage"
+    amount: 1850
+    category: "Mortgage/rent"
+  - name: "Car Insurance"
+    amount: 135
+    category: "Auto insurance"
+
+debts:
+  - name: "Visa Card"
+    balance: 4200
+    apr: 21.99
+    payment: 350
+  - name: "Student Loan"
+    balance: 18500
+    apr: 5.5
+    payment: 220

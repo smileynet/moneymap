@@ -122,24 +122,31 @@ def project_fixed(
             df = df[~df["is_income"].fillna(False).astype(bool)]
 
         if not df.empty:
-            # Compute average monthly spend per description.
-            # Sum within each year_month first, then average across months
-            # so that a month with multiple charges isn't undercounted.
-            group_col = "year_month" if "year_month" in df.columns else "month"
-            for desc, grp in df.groupby("description"):
-                if group_col in grp.columns:
-                    monthly_totals = grp.groupby(group_col)["amount"].sum()
-                    avg = float(monthly_totals.mean()) if len(monthly_totals) > 0 else 0.0
-                else:
-                    avg = float(grp["amount"].mean()) if not grp.empty else 0.0
+            # detect_recurring returns a summary frame (merchant, monthly_avg);
+            # raw transaction frames have description + amount + year_month.
+            if "merchant" in df.columns and "monthly_avg" in df.columns:
+                # Summary path: one row per merchant, avg already computed.
+                for _, row in df.iterrows():
+                    avg = float(row["monthly_avg"])
+                    category = str(row["category"]) if "category" in df.columns else "Uncategorized"
+                    rows.append(_make_fixed_row(str(row["merchant"]), category, [round(avg, 2)] * 12))
+            else:
+                # Raw-transaction path: compute avg monthly per description.
+                group_col = "year_month" if "year_month" in df.columns else "month"
+                for desc, grp in df.groupby("description"):
+                    if group_col in grp.columns:
+                        monthly_totals = grp.groupby(group_col)["amount"].sum()
+                        avg = float(monthly_totals.mean()) if len(monthly_totals) > 0 else 0.0
+                    else:
+                        avg = float(grp["amount"].mean()) if not grp.empty else 0.0
 
-                # Use the most common category for this description
-                category = (
-                    str(grp["category"].mode().iloc[0])
-                    if not grp.empty and "category" in grp.columns
-                    else "Uncategorized"
-                )
-                rows.append(_make_fixed_row(str(desc), category, [round(avg, 2)] * 12))
+                    # Use the most common category for this description
+                    category = (
+                        str(grp["category"].mode().iloc[0])
+                        if not grp.empty and "category" in grp.columns
+                        else "Uncategorized"
+                    )
+                    rows.append(_make_fixed_row(str(desc), category, [round(avg, 2)] * 12))
 
     # 3. Debt payoffs
     for debt in config.debts:

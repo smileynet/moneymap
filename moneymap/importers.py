@@ -45,10 +45,16 @@ _BASE_COLS = [
 
 
 def _col(df: pd.DataFrame, name: str, default: Any = "") -> pd.Series:
-    """Return column *name* if it exists in *df*, else a Series of *default* values."""
+    """Return column *name* if it exists in *df*, else a Series of *default* values.
+
+    *default* may be a scalar or a same-length Series (for chained fallbacks).
+    """
     if name in df.columns:
         return df[name]
-    return pd.Series([default] * len(df), index=df.index, dtype=type(default) if not isinstance(default, bool) else bool)
+    if isinstance(default, pd.Series):
+        return default
+    dtype = bool if isinstance(default, bool) else type(default)
+    return pd.Series([default] * len(df), index=df.index, dtype=dtype)
 
 
 def _strip_strings(df: pd.DataFrame) -> pd.DataFrame:
