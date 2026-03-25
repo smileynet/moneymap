@@ -743,21 +743,25 @@ def generate_all(
 
     budget_df = budgets.get("expected", pd.DataFrame())
 
-    # 1. Excel: one workbook per scenario
+    # 1. Excel workbook (in reports/ subdir)
+    reports_dir = output_dir / "reports"
+    reports_dir.mkdir(parents=True, exist_ok=True)
     xlsx_paths: list[str] = []
     for scenario_name, df in budgets.items():
         if df is None or (hasattr(df, "empty") and df.empty):
             continue
         try:
-            xlsx_paths.append(generate_xlsx(df, config, output_dir))
+            xlsx_paths.append(generate_xlsx(df, config, reports_dir))
         except Exception as exc:  # noqa: BLE001
             import warnings
             warnings.warn(f"generate_xlsx failed for {scenario_name}: {exc}", stacklevel=2)
 
-    # 2. Charts (use expected scenario)
+    # 2. Charts (in charts/ subdir)
+    charts_dir = output_dir / "charts"
+    charts_dir.mkdir(parents=True, exist_ok=True)
     chart_paths: list[str] = []
     try:
-        chart_paths = generate_charts(budget_df, monthly_df, config, output_dir)
+        chart_paths = generate_charts(budget_df, monthly_df, config, charts_dir)
     except Exception as exc:  # noqa: BLE001
         import warnings
         warnings.warn(f"generate_charts failed: {exc}", stacklevel=2)
@@ -769,7 +773,7 @@ def generate_all(
     report_paths: list[str] = []
     try:
         report_paths = generate_reports(budget_df, analysis_data, config,
-                                        output_dir, working_dir)
+                                        reports_dir, working_dir)
     except Exception as exc:  # noqa: BLE001
         import warnings
         warnings.warn(f"generate_reports failed: {exc}", stacklevel=2)

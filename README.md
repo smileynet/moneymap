@@ -45,7 +45,7 @@ Output includes:
 ## What It Does
 
 1. **Import** -- Reads CSV exports from Rocket Money, Mint, YNAB, AmEx, or any bank (via generic CSV importer)
-2. **Categorize** -- 200+ built-in merchant patterns sort transactions into budget categories automatically
+2. **Categorize** -- 85+ built-in merchant patterns sort transactions into budget categories automatically
 3. **Analyze** -- Monthly spending trends, seasonal patterns, recurring expense detection, anomaly flagging
 4. **Project** -- Next-year budget using weighted historical averages + CPI inflation, in three scenarios:
    - **Conservative** -- 75th percentile of historical spending + 3% buffer

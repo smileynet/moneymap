@@ -227,3 +227,55 @@ amex:
     Entertainment-General Events: Tickets
     Other-Government Services: Taxes
     Other-Miscellaneous: Uncategorized
+
+
+# --- YNAB (You Need A Budget) ---
+# YNAB categories are user-defined; these map common default categories.
+ynab:
+  exclude:
+    - Transfer
+    - Credit Card Payment
+    - Starting Balance
+  income:
+    - Inflow: Ready to Assign
+    - Income
+  mappings:
+    Rent/Mortgage: Mortgage/rent
+    Electric: "Utilities (electric/gas/water/security)"
+    Water: "Utilities (electric/gas/water/security)"
+    Natural Gas: "Utilities (electric/gas/water/security)"
+    Internet: Internet/cable/satellite
+    Cell Phone: Phone
+    Groceries: Food/groceries
+    Restaurants: Dining/take out
+    Coffee Shops: Dining/take out
+    Fast Food: Dining/take out
+    Clothing: Clothing
+    Household Goods: Household supplies
+    Home Repair: Home maintenance/repairs
+    Medical: Medical/dental copays
+    Dentist: Medical/dental copays
+    Prescriptions: Prescriptions/OTC
+    Life Insurance: Life insurance
+    Health Insurance: Medical/dental premiums
+    Auto Insurance: Auto insurance
+    Auto Maintenance: Auto maintenance
+    Fuel: Fuel/parking/tolls
+    Parking: Fuel/parking/tolls
+    Software Subscriptions: Subscriptions
+    Music: Subscriptions
+    Streaming Services: Subscriptions
+    Gym: Membership dues
+    Hobbies: Hobbies/recreation
+    Gifts: Gifts for family
+    Charitable Donations: Gifts to charity
+    Pet Food: Pet expenses
+    Veterinary: Pet expenses
+    Vacation: Air/hotel/dining/rental car
+    Education: Education
+    Student Loans: Education
+    Child Care: Child care/support
+    Hair Care: Personal care
+    Spa: Salon/spa
+    Lawn Care: Lawn/snow services
+    Cleaning Service: Housekeeping

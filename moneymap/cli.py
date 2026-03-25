@@ -217,10 +217,12 @@ def _print_summary(cfg, budgets: dict, analysis_data: dict) -> None:
 # init
 # ---------------------------------------------------------------------------
 
-_STARTER_CONFIG = """\
-household: My Household
+def _starter_config() -> str:
+    import datetime
+    year = datetime.date.today().year + 1
+    return f"""household: My Household
 income: 100000
-projection_year: 2026
+projection_year: {year}
 transactions:
   - file: data/transactions.csv
     format: generic
@@ -245,7 +247,7 @@ def init(
 
     directory.mkdir(parents=True, exist_ok=True)
     (directory / "data").mkdir(exist_ok=True)
-    config_path.write_text(_STARTER_CONFIG, encoding="utf-8")
+    config_path.write_text(_starter_config(), encoding="utf-8")
 
     typer.echo(f"Initialized MoneyMap workspace at {directory}")
     typer.echo("")

@@ -31,7 +31,7 @@ moneymap/                   # Python package
   reports.py                # XLSX, charts (matplotlib/plotly), Markdown/DOCX (Jinja2)
   defaults/                 # Built-in defaults (package data, not user config)
     taxonomy.yaml           # 2-tier budget structure: Essential / Lifestyle, ~25 categories
-    category_rules.yaml     # 200+ regex patterns: merchant descriptions -> categories
+    category_rules.yaml     # 85+ regex patterns: merchant descriptions -> categories
     category_mappings.yaml  # Source app categories -> budget categories (per format)
     templates/              # Jinja2 Markdown report templates
       budget_analysis.md

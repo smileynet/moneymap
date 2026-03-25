@@ -191,7 +191,7 @@ rules:
   - pattern: "\\bELECTRIC\\b.*\\bBILL\\b|\\bGAS\\b.*\\bBILL\\b|\\bWATER\\b.*\\bBILL\\b"
     category: "Utilities (electric/gas/water/security)"
 
-  - pattern: "CITY.*UTILITY|UTILITY.*BILL|NORTH\\s+BEND.*UTILITY"
+  - pattern: "CITY.*UTILITY|UTILITY.*BILL|MUNICIPAL.*UTIL"
     category: "Utilities (electric/gas/water/security)"
 
   - pattern: "RECOLOGY|REPUBLIC\\s*SERVICES"

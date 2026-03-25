@@ -167,7 +167,7 @@ moneymap/
     reports.py               <-- XLSX, charts, Markdown/DOCX via Jinja2
     defaults/                <-- Built-in defaults (shipped as package data)
       taxonomy.yaml          <-- Budget category structure
-      category_rules.yaml    <-- 200+ merchant -> category regex rules
+      category_rules.yaml    <-- 85+ merchant -> category regex rules
       category_mappings.yaml <-- Rocket Money / Mint / YNAB -> budget categories
       templates/
         budget_analysis.md
@@ -219,7 +219,7 @@ These are internal defaults with sensible values. Users never see them unless th
 | Setting | Default | Override method |
 |---|---|---|
 | Budget taxonomy (Essential/Lifestyle, ~25 categories) | Generic 2-tier household budget | `moneymap show-taxonomy >> taxonomy.yaml` |
-| Category rules (200+ merchant patterns) | Common US merchants | `moneymap show-rules >> category_rules.yaml` |
+| Category rules (85+ merchant patterns) | Common US merchants | `moneymap show-rules >> category_rules.yaml` |
 | Source app category mappings | Rocket Money, Mint, YNAB presets | `moneymap show-mappings >> category_mappings.yaml` |
 | Projection year weights | 20% / 30% / 50% (3yr recency) | `projection:` block in moneymap.yaml |
 | Inflation rates | BLS CPI-U 2024 rates by category | `projection:` block in moneymap.yaml |
@@ -295,7 +295,7 @@ Two commands cover 95% of usage. The rest are escape hatches for power users.
 | `--sample` | Run on built-in sample data (no config needed) |
 | `--config PATH` | Use a specific config file (default: `./moneymap.yaml`) |
 | `--step STEP` | Run only one phase: `import`, `analyze`, `project`, `report` |
-| `--output-dir PATH` | Output directory (default: `./output`) |
+| `--output PATH` / `-o` | Output directory (default: `./output`) |
 
 ### Inspection commands (export defaults for override)
 
