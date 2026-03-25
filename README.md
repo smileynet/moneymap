@@ -65,6 +65,19 @@ moneymap uses progressive disclosure -- start simple, customize when you need to
 **Optional** (better accuracy):
 - `bills` -- Known fixed monthly expenses (otherwise auto-detected)
 - `debts` -- Credit cards / loans for payoff projection
+- `projection.overrides` -- Pin volatile categories to specific amounts
+
+```yaml
+# Override volatile categories that the formula gets wrong
+projection:
+  overrides:
+    Taxes:
+      annual: 19500
+      note: "User expects lower than last year"
+    Cash/ATM:
+      annual: 2000
+      note: "Most ATM cash goes to bills already listed above"
+```
 
 **Power user** (override built-in defaults):
 
@@ -86,6 +99,25 @@ The pipeline auto-detects override files in your working directory.
 | YNAB | `ynab` | You Need A Budget export |
 | American Express | `amex` | AmEx activity download |
 | Any bank CSV | `generic` | You provide column mapping in config |
+
+## How Projections Work
+
+moneymap uses a three-tier approach:
+
+1. **Fixed expenses** (mortgage, insurance, subscriptions) -- projected at their known amount
+2. **Variable expenses** (groceries, dining, fuel) -- projected from weighted historical average + CPI inflation, distributed by seasonal pattern, in three scenarios (conservative/expected/lean)
+3. **Overrides** (taxes, cash, one-time items) -- user-pinned amounts that bypass the formula
+
+Categories with high year-over-year volatility (CV > 0.80) are automatically projected at the median instead of the weighted average, preventing outlier years from distorting the budget.
+
+## Privacy
+
+moneymap is local-first by design:
+- All processing happens on your machine -- no cloud services, no API calls
+- No bank credentials stored or requested -- you export CSVs yourself
+- No telemetry, no analytics, no tracking
+- All data stays in your working directory
+- If you add custom category rules, those stay local too
 
 ## Requirements
 

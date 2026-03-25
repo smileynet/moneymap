@@ -161,22 +161,40 @@ After `moneymap run`, walk them through key outputs:
 
 **Goal:** User has a next-year budget projection they trust.
 
-The projection produces three scenarios:
-- **Conservative**: 75th percentile of historical monthly spending, +3% buffer
-- **Expected**: Weighted average (20% oldest year, 30% middle, 50% most recent) + CPI inflation
-- **Lean**: Expected minus 15% (what's achievable with intentional cuts)
+The projection uses a three-tier approach:
+- **Fixed**: Known bills from config + auto-detected recurring expenses. Same across all scenarios.
+- **Variable**: Weighted historical average + CPI inflation + seasonal distribution. Three scenarios apply multipliers (conservative 1.10, expected 1.03, lean 0.97).
+- **Overrides**: User-pinned amounts that bypass the formula entirely. Critical for volatile categories.
+
+**Volatile category auto-detection**: Categories with coefficient of variation > 0.80 across years are automatically projected at the median instead of the weighted average. This prevents outlier years (e.g., a $28K tax year after two $8K years) from distorting the projection.
 
 Review the budget CSVs (`budget_expected.csv`, etc.):
 
 1. **Fixed expenses** -- Do known bills match? Mortgage, insurance, utilities?
 2. **Variable expenses** -- Do category projections feel right given their lifestyle?
-3. **Special cases** -- Taxes, large checks, cash/ATM: these are flagged as assumptions. Ask the user if the projected amounts are reasonable.
-4. **Surplus/deficit** -- Income minus total spending. Is the user cash-flow positive? By how much?
+3. **Volatile categories** -- Taxes, large checks, cash/ATM: these often need overrides. The formula doesn't handle categories that swing 50%+ year-over-year.
+4. **Surplus/deficit** -- Income minus total spending. Is the user cash-flow positive?
 
 **To improve projection accuracy:**
-- Add known bills to `bills:` in moneymap.yaml (auto-detection catches most, but manual is more precise)
+- Add known bills to `bills:` in moneymap.yaml (prevents double-counting with auto-detection)
 - Add debts to `debts:` for payoff projection and interest calculations
-- Override projection year or inflation rates in `projection:` block if needed
+- Add `projection.overrides` for volatile categories:
+  ```yaml
+  projection:
+    overrides:
+      Taxes:
+        annual: 19500
+        note: "User expects lower than last year"
+      Cash/ATM:
+        annual: 2000
+        note: "Most cash spending is already in bills above"
+  ```
+- Add custom category rules (`moneymap show-rules >> category_rules.yaml`) to reduce the Uncategorized bucket -- every dollar moved out of Uncategorized improves projection accuracy
+
+**Common projection issues (from real-world testing):**
+- Projection seems too high: Check for categories being double-counted (both in config bills AND auto-detected). Adding a bill to config automatically excludes that category from auto-detection.
+- Taxes projected unreasonably high: Add an override. Tax payments are too volatile for weighted-average projection.
+- Uncategorized is 20%+ of spending: Add merchant rules. The built-in 85 rules cover major national chains but miss local merchants.
 
 ### Phase 5: Deliverables
 
@@ -200,6 +218,33 @@ Generates a conversation guide for teaching a teenager about household finances 
 ---
 
 ## Customization Guide
+
+### Overriding volatile category projections
+
+Some categories are too volatile for the weighted-average formula (taxes, large one-time purchases, cash). The user should pin these with overrides in moneymap.yaml:
+
+```yaml
+projection:
+  overrides:
+    Taxes:
+      annual: 19500
+      note: "User expects lower than 2025"
+    Cash/ATM:
+      annual: 2000
+      note: "Most cash is cleaning/landscaping already in bills"
+    Home maintenance/repairs:
+      annual: 5000
+      note: "2025 was one-time HVAC replacement"
+```
+
+Overrides bypass both the weighted-average formula AND scenario multipliers. The user said exactly this amount -- don't second-guess it.
+
+**When to suggest overrides to the user:**
+- Any category where spending varies 50%+ year-over-year
+- Tax payments (always volatile unless estimated quarterly amounts are known)
+- Cash/ATM withdrawals (when the user confirms what cash goes to)
+- Home maintenance in years with major one-time repairs
+- Any category where the user says "that number is wrong" about the projection
 
 ### Adding category rules for unrecognized merchants
 
@@ -294,14 +339,16 @@ Target: <5% uncategorized after categorization. If higher:
 
 ### "Projection numbers seem too high/low"
 
-1. Check if large one-time expenses are inflating the average (home repair, medical, taxes)
-2. Look at `anomalies_for_review.csv` -- are one-offs being treated as recurring?
-3. Add special-case overrides in moneymap.yaml:
+1. **Check for double-counting**: If a bill is both in `bills:` config AND auto-detected from transactions, it's counted twice. Adding a bill to config automatically prevents auto-detection for that category.
+2. **Check volatile categories**: Taxes, home maintenance, cash/ATM are the usual suspects. Look at their year-over-year history -- if it swings 50%+, the weighted average will over-project. Add an override.
+3. **Check uncategorized size**: A large Uncategorized bucket means the tool couldn't categorize those transactions, so they inflate the projection. Add merchant rules to shrink it.
+4. Add overrides for categories the user knows better:
    ```yaml
    projection:
      overrides:
-       "Home maintenance": {annual: 5000, note: "2025 was unusually high (HVAC replacement)"}
-       "Taxes": {annual: 15000, note: "Expected to decrease from 2025"}
+       Taxes: {annual: 19500, note: "User expects lower than 2025"}
+       Cash/ATM: {annual: 2000, note: "Most cash is bills already"}
+       Home maintenance/repairs: {annual: 5000, note: "2025 was one-time HVAC"}
    ```
 
 ### "Missing transactions / totals don't match bank"
