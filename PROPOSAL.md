@@ -59,47 +59,19 @@ This creates a clean working directory:
 
 ```
 my-budget/
-  moneymap.yaml          <-- THE one config file you edit
+  moneymap.yaml          <-- starter config for your agent to update
   data/                  <-- Drop your CSVs here
   output/                <-- Generated (gitignored)
 ```
 
-**moneymap.yaml** -- the only file you must edit:
+Use Claude Code / Oh My Pi to configure the project instead of editing files by hand. Example prompt:
 
-```yaml
-# -- Your household --
-household: "Smith Family"
-income: 95000              # Annual take-home pay (after tax, 401k)
+```text
+Open this moneymap working directory and configure it for my household.
 
-# -- Your transaction data --
-# Export from Rocket Money, Mint, or your bank. Drop CSVs in data/.
-transactions:
-  - file: data/checking_2023_2025.csv
-    format: rocket_money     # or: mint, ynab, generic
-  # Add more files if you have multiple accounts:
-  # - file: data/amex.csv
-  #   format: amex
-
-# -- Everything below is optional (sensible defaults are built in) --
-
-# Uncomment to add known fixed bills (otherwise auto-detected from transactions):
-# bills:
-#   - name: "Mortgage"
-#     amount: 2500
-#     category: "Mortgage/rent"
-#   - name: "Car Insurance"
-#     amount: 150
-#     category: "Auto insurance"
-
-# Uncomment to add debts for payoff projection:
-# debts:
-#   - name: "Credit Card"
-#     balance: 5000
-#     apr: 22.99
-#     payment: 500
-
-# Uncomment to override projection year (default: next calendar year):
-# projection_year: 2027
+Set household to "Smith Family", income to 95000, and point transactions to
+data/checking_2023_2025.csv in rocket_money format. Then tell me what files
+you expect in data/ and run moneymap once everything is wired up.
 ```
 
 That's it. Run:
@@ -110,19 +82,22 @@ moneymap run
 
 Output appears in `output/`. Open `output/reports/budget_workbook.xlsx` in Excel.
 
+
 ### Customization (when you want it)
 
-Power users can override any default by adding files to their working directory:
+Power users can still override defaults, but the intended workflow is to have
+Claude Code / OMP export and modify those files for you:
 
-| Want to... | Do this |
+| Want to... | Ask the agent to... |
 |---|---|
-| Add merchants the auto-categorizer missed | `moneymap show-rules >> category_rules.yaml`, edit it |
-| Change budget categories | `moneymap show-taxonomy >> taxonomy.yaml`, edit it |
-| Map source app categories to budget categories | `moneymap show-mappings >> category_mappings.yaml`, edit it |
-| Customize the report text | `moneymap show-template budget_analysis >> templates/budget_analysis.md`, edit it |
-| Set inflation rates or projection weights | Add `projection:` block to `moneymap.yaml` |
+| Add merchants the auto-categorizer missed | `Run moneymap show-rules, save the output as category_rules.yaml, add patterns for these merchants, and rerun.` |
+| Change budget categories | `Run moneymap show-taxonomy, save it as taxonomy.yaml, and reshape the budget categories.` |
+| Map source app categories to budget categories | `Run moneymap show-mappings, save it as category_mappings.yaml, and adjust the mapping.` |
+| Customize the report text | `Run moneymap show-template budget_analysis, save it under templates/, and rewrite it for this audience.` |
+| Set inflation rates or projection weights | `Update the projection block in moneymap.yaml for this household and explain the tradeoffs.` |
 
-The pattern: defaults are built into the package. Override any default by placing a file in your working directory. You never need to touch these unless you want to.
+The pattern: defaults are built into the package. Let the agent export any
+override file it needs into the working directory, then rerun the pipeline.
 
 ### For a financial advisor meeting
 
@@ -218,14 +193,14 @@ These are internal defaults with sensible values. Users never see them unless th
 
 | Setting | Default | Override method |
 |---|---|---|
-| Budget taxonomy (Essential/Lifestyle, ~25 categories) | Generic 2-tier household budget | `moneymap show-taxonomy >> taxonomy.yaml` |
-| Category rules (85+ merchant patterns) | Common US merchants | `moneymap show-rules >> category_rules.yaml` |
-| Source app category mappings | Rocket Money, Mint, YNAB presets | `moneymap show-mappings >> category_mappings.yaml` |
-| Projection year weights | 20% / 30% / 50% (3yr recency) | `projection:` block in moneymap.yaml |
-| Inflation rates | BLS CPI-U 2024 rates by category | `projection:` block in moneymap.yaml |
-| Scenario definitions | Conservative=P75, Expected=weighted avg, Lean=85% | `projection:` block in moneymap.yaml |
-| Report templates | Built-in Jinja2 Markdown templates | `moneymap show-template <name> >> templates/<name>.md` |
-| Recurring expense thresholds | 6+ months/year, CV < 0.40 | `analysis:` block in moneymap.yaml |
+| Budget taxonomy (Essential/Lifestyle, ~25 categories) | Generic 2-tier household budget | Ask Claude Code / OMP to run `moneymap show-taxonomy`, save `taxonomy.yaml`, and update it |
+| Category rules (85+ merchant patterns) | Common US merchants | Ask Claude Code / OMP to run `moneymap show-rules`, save `category_rules.yaml`, and add patterns |
+| Source app category mappings | Rocket Money, Mint, YNAB presets | Ask Claude Code / OMP to run `moneymap show-mappings`, save `category_mappings.yaml`, and adjust mappings |
+| Projection year weights | 20% / 30% / 50% (3yr recency) | Ask Claude Code / OMP to update the `projection:` block in `moneymap.yaml` |
+| Inflation rates | BLS CPI-U 2024 rates by category | Ask Claude Code / OMP to update the `projection:` block in `moneymap.yaml` |
+| Scenario definitions | Conservative=P75, Expected=weighted avg, Lean=85% | Ask Claude Code / OMP to update the `projection:` block in `moneymap.yaml` |
+| Report templates | Built-in Jinja2 Markdown templates | Ask Claude Code / OMP to run `moneymap show-template <name>`, save it under `templates/`, and rewrite it |
+| Recurring expense thresholds | 6+ months/year, CV < 0.40 | Ask Claude Code / OMP to update the `analysis:` block in `moneymap.yaml` |
 
 ### What IS in the user-facing config
 
@@ -306,7 +281,7 @@ Two commands cover 95% of usage. The rest are escape hatches for power users.
 | `moneymap show-mappings` | Print built-in source app category mappings to stdout |
 | `moneymap show-template NAME` | Print a report template to stdout |
 
-Pattern: `moneymap show-X >> X.yaml` exports a default for editing. The pipeline auto-detects override files in the working directory.
+Pattern: ask Claude Code / OMP to run `moneymap show-X`, save the output as an override file, and edit it in the working directory. The pipeline auto-detects override files once the agent creates them.
 
 ---
 

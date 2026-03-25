@@ -20,17 +20,20 @@ moneymap init my-budget
 cd my-budget
 ```
 
-Edit `moneymap.yaml` with your household info:
+Then use Claude Code / Oh My Pi instead of editing files manually. Give it a directive like:
 
-```yaml
-household: "Your Family"
-income: 95000                    # Annual take-home pay
-transactions:
-  - file: data/transactions.csv
-    format: rocket_money         # or: mint, ynab, amex, generic
+```text
+Open this moneymap working directory and set it up for my household.
+
+Update moneymap.yaml with:
+- household: "Your Family"
+- income: 95000 annual take-home
+- transactions: data/transactions.csv in rocket_money format
+
+Then tell me which CSV exports to drop into data/ and run the pipeline.
 ```
 
-Export transactions from your bank or budgeting app, drop the CSV in `data/`, then:
+Export transactions from your bank or budgeting app, drop the CSV in `data/`, then have Claude Code / OMP run:
 
 ```bash
 moneymap run
@@ -82,16 +85,16 @@ projection:
       note: "Most ATM cash goes to bills already listed above"
 ```
 
-**Power user** (override built-in defaults):
+**Power user** (override built-in defaults with Claude Code / OMP):
 
-| Override | Command |
+| Want to change | Ask Claude Code / OMP to do this |
 |---|---|
-| Category rules | `moneymap show-rules >> category_rules.yaml` |
-| Budget categories | `moneymap show-taxonomy >> taxonomy.yaml` |
-| Source app mappings | `moneymap show-mappings >> category_mappings.yaml` |
-| Report templates | `moneymap show-template budget_analysis >> templates/budget_analysis.md` |
+| Category rules | `Run moneymap show-rules, save the output as category_rules.yaml, add patterns for these merchants, then rerun moneymap.` |
+| Budget categories | `Run moneymap show-taxonomy, save it as taxonomy.yaml, and reshape the categories for this household.` |
+| Source app mappings | `Run moneymap show-mappings, save it as category_mappings.yaml, and adjust the source-category mapping.` |
+| Report templates | `Run moneymap show-template budget_analysis, save it under templates/, and customize the tone for this family.` |
 
-The pipeline auto-detects override files in your working directory.
+moneymap auto-detects these override files in your working directory after the agent creates them.
 
 ## Supported Formats
 

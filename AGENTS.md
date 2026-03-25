@@ -109,10 +109,10 @@ User CSVs (data/)
    moneymap init my-budget
    ```
 
-4. Help them edit `moneymap.yaml`:
-   - `household`: Their family name (used in report headers)
-   - `income`: Annual take-home pay after tax and retirement contributions
-   - `transactions`: File path(s) and format(s)
+4. Have Claude Code / OMP update `moneymap.yaml` instead of asking the user to edit it manually:
+   - set `household` to their family name (used in report headers)
+   - set `income` to annual take-home pay after tax and retirement contributions
+   - set `transactions` to the file path(s) and format(s) for the CSV exports they will place in `data/`
 
 5. Run import step to verify:
    ```bash
@@ -154,7 +154,7 @@ After `moneymap run`, walk them through key outputs:
 
 **When numbers look wrong:**
 - Check the uncategorized percentage: `moneymap run --step import` prints this
-- If a major merchant is miscategorized, add a rule: `moneymap show-rules >> category_rules.yaml`, add the pattern, re-run
+- If a major merchant is miscategorized, have Claude Code / OMP run `moneymap show-rules`, save `category_rules.yaml`, add the pattern, and re-run
 - If totals don't match bank statements, check for filtered transfers or refunds
 
 ### Phase 4: Budget Projection
@@ -189,7 +189,7 @@ Review the budget CSVs (`budget_expected.csv`, etc.):
         annual: 2000
         note: "Most cash spending is already in bills above"
   ```
-- Add custom category rules (`moneymap show-rules >> category_rules.yaml`) to reduce the Uncategorized bucket -- every dollar moved out of Uncategorized improves projection accuracy
+- Have Claude Code / OMP export `category_rules.yaml` from `moneymap show-rules` and add custom rules to reduce the Uncategorized bucket -- every dollar moved out of Uncategorized improves projection accuracy
 
 **Common projection issues (from real-world testing):**
 - Projection seems too high: Check for categories being double-counted (both in config bills AND auto-detected). Adding a bill to config automatically excludes that category from auto-detection.
@@ -223,7 +223,7 @@ Generates a conversation guide for teaching a teenager about household finances 
 
 ### Overriding volatile category projections
 
-Some categories are too volatile for the weighted-average formula (taxes, large one-time purchases, cash). The user should pin these with overrides in moneymap.yaml:
+Some categories are too volatile for the weighted-average formula (taxes, large one-time purchases, cash). Ask Claude Code / OMP to pin these with overrides in `moneymap.yaml`:
 
 ```yaml
 projection:
@@ -250,31 +250,23 @@ Overrides bypass both the weighted-average formula AND scenario multipliers. The
 
 ### Adding category rules for unrecognized merchants
 
+Use Claude Code / OMP to export and update the rules file:
+
 ```bash
 moneymap show-rules >> category_rules.yaml
 ```
 
-Edit `category_rules.yaml`. Rules are regex patterns matched against transaction descriptions. First match wins.
-
-```yaml
-rules:
-  # Add your local merchants at the top (evaluated first)
-  - pattern: "JOE'S PIZZA|LUIGI'S TRATTORIA"
-    category: "Dining/eating out"
-  - pattern: "BRIGHT HORIZONS|KINDERCARE"
-    category: "Child care"
-  # ... built-in rules follow below
-```
-
-Re-run: `moneymap run`. The pipeline picks up the override file automatically.
+Then direct the agent to add regex patterns for the missing merchants at the top of the file and rerun `moneymap run`.
 
 ### Changing budget categories
+
+Use Claude Code / OMP to export and adjust the taxonomy file:
 
 ```bash
 moneymap show-taxonomy >> taxonomy.yaml
 ```
 
-Edit `taxonomy.yaml` to add, remove, or rename categories. The taxonomy defines the 2-tier structure (Essential/Lifestyle) and which categories appear in each section of the budget and reports.
+Then tell the agent which categories to add, remove, or rename. The taxonomy defines the 2-tier structure (Essential/Lifestyle) and which categories appear in each section of the budget and reports.
 
 ```yaml
 tiers:
@@ -288,12 +280,13 @@ tiers:
 ```
 
 ### Customizing report text
+Use Claude Code / OMP to export and customize the template file:
 
 ```bash
 moneymap show-template budget_analysis >> templates/budget_analysis.md
 ```
 
-Edit the Jinja2 Markdown template. Variables available:
+Then tell the agent how to rewrite the Jinja2 Markdown template for the audience and tone you want. Variables available:
 
 | Variable | Type | Example |
 |---|---|---|
@@ -334,9 +327,9 @@ Register it in the `IMPORTERS` dict at the top of the file. Users select it via 
 Target: <5% uncategorized after categorization. If higher:
 1. Run `moneymap run --step import` to see the uncategorized percentage
 2. Check `output/spending_by_category.csv` for the "Uncategorized" row
-3. Export rules: `moneymap show-rules >> category_rules.yaml`
+3. Have Claude Code / OMP export rules: `moneymap show-rules >> category_rules.yaml`
 4. Find the top uncategorized merchants in the transaction data
-5. Add regex patterns for those merchants at the top of `category_rules.yaml`
+5. Have the agent add regex patterns for those merchants at the top of `category_rules.yaml`
 6. Re-run
 
 ### "Projection numbers seem too high/low"
