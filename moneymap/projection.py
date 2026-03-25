@@ -292,19 +292,51 @@ def project_variable(
             df[total_col] = df[year_cols].fillna(0.0).clip(lower=0.0).sum(axis=1)
         else:
             df[total_col] = 0.0
+    overrides = config.projection.overrides
+    volatile_cv = config.projection.volatile_cv_threshold
 
     rows: list[dict] = []
     for category in df.index:
+        cat_str = str(category)
         row = df.loc[category]
-        inflation = float(inflation_rates.get(str(category), default_inflation))
+
+        # Check for manual override first -- user pinned this category.
+        if cat_str in overrides:
+            override_annual = float(overrides[cat_str].get("annual", 0))
+            indices = _get_seasonal_indices(cat_str, seasonal_df)
+            index_sum = sum(indices) or 12.0
+            shares = [idx / index_sum for idx in indices]
+            out: dict = {"category": category}
+            for scen_name in scenarios:
+                # Overrides bypass scenario multipliers -- the user said exactly this amount.
+                for i, m in enumerate(MONTHS):
+                    out[f"{scen_name}_{m}"] = round(override_annual * shares[i], 2)
+                out[f"{scen_name}_monthly_avg"] = round(override_annual / 12, 2)
+                out[f"{scen_name}_annual"] = round(override_annual, 2)
+            rows.append(out)
+            continue
+
+        # Standard projection: weighted average + inflation + scenarios.
+        inflation = float(inflation_rates.get(cat_str, default_inflation))
         base_annual = _weighted_annual(row, projection_year, year_weights)
+
+        # Volatile category detection: if year-over-year CV is very high,
+        # use median instead of weighted average to avoid outlier distortion.
+        total_cols = [c for c in row.index if c.endswith("_total")]
+        year_totals = [float(row[c]) for c in total_cols if float(row[c]) > 0]
+        if len(year_totals) >= 2:
+            import numpy as np
+            cv = float(np.std(year_totals) / np.mean(year_totals)) if np.mean(year_totals) > 0 else 0
+            if cv > volatile_cv:
+                base_annual = float(np.median(year_totals))
+
         inflated_annual = base_annual * (1.0 + inflation)
 
-        indices = _get_seasonal_indices(str(category), seasonal_df)
+        indices = _get_seasonal_indices(cat_str, seasonal_df)
         index_sum = sum(indices) or 12.0
         shares = [idx / index_sum for idx in indices]
 
-        out: dict = {"category": category}
+        out = {"category": category}
         for scen_name, scen_mult in scenarios.items():
             annual = round(inflated_annual * float(scen_mult), 2)
             for i, m in enumerate(MONTHS):

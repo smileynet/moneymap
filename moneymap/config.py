@@ -80,6 +80,16 @@ class ProjectionConfig:
             "lean": 0.97,
         }
     )
+    # Manual overrides for specific categories. When a category has an override,
+    # its projected annual amount is pinned to the override value instead of being
+    # computed from historical data. Use for volatile categories (taxes, large
+    # one-offs, cash) where the weighted average produces misleading results.
+    # Format: {"category_name": {"annual": 19500, "note": "user expects lower"}}
+    overrides: dict[str, dict] = field(default_factory=dict)
+    # Threshold for flagging volatile categories. Categories with coefficient of
+    # variation (CV) above this across years are flagged in the analysis output and
+    # projected at the median instead of weighted average (unless overridden above).
+    volatile_cv_threshold: float = 0.80
 
 
 @dataclass
@@ -194,10 +204,23 @@ def _parse_projection(raw: dict[str, Any] | None) -> ProjectionConfig:
         raise ValueError(
             f"projection.year_weights must sum to 1.0, got {total:.4f}"
         )
+    # Parse overrides: {"Taxes": {"annual": 19500, "note": "..."}, ...}
+    overrides_raw = raw.get("overrides", {})
+    overrides = {}
+    for cat_name, ov in overrides_raw.items():
+        overrides[str(cat_name)] = {
+            "annual": float(ov.get("annual", 0)),
+            "note": str(ov.get("note", "")),
+        }
+
+    volatile_cv = float(raw.get("volatile_cv_threshold", defaults.volatile_cv_threshold))
+
     return ProjectionConfig(
         year_weights=year_weights,
         inflation={str(k): float(v) for k, v in raw.get("inflation", defaults.inflation).items()},
         scenarios={str(k): float(v) for k, v in raw.get("scenarios", defaults.scenarios).items()},
+        overrides=overrides,
+        volatile_cv_threshold=volatile_cv,
     )
 
 
