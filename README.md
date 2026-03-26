@@ -20,23 +20,22 @@ moneymap init my-budget
 cd my-budget
 ```
 
-Use Claude Code / Oh My Pi as an agent, not as a text editor. The most reliable workflow is: explore first, make a plan, then implement and verify. Start with a prompt like this:
+Use Claude Code / Oh My Pi as an agent, not as a text editor. The best results come from a staged workflow: decide what data to capture, fetch the exports, analyze the first pass, resolve gaps, then review findings. Start with a prompt like this:
 
 ```text
-You are configuring a local-only moneymap workspace that contains sensitive household financial data.
+You are helping me run moneymap in a local-only workspace that contains sensitive household financial data.
 
 INSTRUCTIONS
-1. Explore the repository and working directory before making changes.
-2. Update moneymap.yaml for this household.
-3. Tell me which CSV exports belong in data/ and which format each one should use.
-4. Once the files are present, run moneymap and verify the outputs.
-5. If anything is ambiguous, propose the safest default and explain it.
+1. Start by discussing what data we should capture before editing any files.
+2. Tell me which accounts and exports we need, how much history is useful, and what questions this analysis can answer.
+3. Give me source-specific instructions for how to export the data and what files should go in data/.
+4. Once the files are present, update moneymap.yaml, run moneymap, and walk me through the first-pass analysis.
+5. Identify data gaps or suspicious results, help me resolve them, and only then summarize the findings and next actions.
 
 CONTEXT
 - household: "Your Family"
 - annual take-home income: 95000
-- primary transactions file: data/transactions.csv
-- transaction format: rocket_money
+- likely primary export: Rocket Money CSV
 - this repo is local-only and contains sensitive financial data
 
 SECURITY CONSTRAINTS
@@ -47,18 +46,48 @@ SECURITY CONSTRAINTS
 - Ask before any networked action that is not strictly required.
 
 TASK
-- Update moneymap.yaml with the household, income, and transaction settings above.
-- Check whether any optional sections should be added (`bills`, `debts`, `projection.overrides`).
-- Explain what additional CSVs would improve accuracy.
-- Run the pipeline once the required files exist.
+- First, help me decide what data to capture.
+- Then tell me exactly how to export it and what files should be placed in data/.
+- After the files exist, update moneymap.yaml and run the pipeline.
+- Review the outputs with me, resolve gaps, and then summarize findings.
 
 VERIFICATION
 - Confirm which files were changed.
-- Confirm which command was run.
-- Summarize the key outputs generated in output/.
+- Confirm which command(s) were run.
+- Summarize the outputs generated in output/.
+- Distinguish between confirmed findings and items that still need my input.
 ```
 
-Export transactions from your bank or budgeting app, drop the CSVs in `data/`, then have Claude Code / OMP run `moneymap run` locally.
+## Recommended process
+
+1. **Decide what data to capture**
+   - Choose which accounts to include: checking, savings, credit cards, AmEx, loans, etc.
+   - Decide whether you want a household-wide view or only part of your finances.
+   - Decide which questions matter most: surplus, category creep, subscriptions, debt payoff, seasonal spikes, advisor-ready outputs.
+   - Best case: 24-36 months of history. Minimum useful history: 12 months.
+
+2. **Fetch the exports**
+   - Export CSVs from your bank or budgeting tools and place them in `data/`.
+   - Include every account that represents real spending if you want a complete picture.
+   - If you want debt analysis, also gather current balances, APRs, and minimum payments if they are not in the exports.
+
+3. **Configure and run moneymap locally**
+   - Have Claude Code / OMP update `moneymap.yaml`.
+   - Run `moneymap run --step import` first if you want to validate loading/categorization before the full pipeline.
+   - Then run `moneymap run`.
+
+4. **Resolve gaps before trusting conclusions**
+   - Fix uncategorized merchants.
+   - Check for missing account exports, filtered transfers, refunds, or duplicate rows.
+   - Add overrides for structurally volatile categories like taxes, cash, or one-time repairs.
+   - Treat behavior-driven recurring spend differently from fixed subscriptions.
+
+5. **Review findings and next actions**
+   - Start with what the data supports confidently.
+   - Separate open questions that still need your confirmation.
+   - Decide whether to improve rules, add overrides, rerun with better exports, or share advisor-ready outputs.
+
+When your files are in place, have Claude Code / OMP run `moneymap run` locally.
 
 Output includes:
 - **Interactive dashboard** -- single HTML file with hover tooltips, visible-by-default trend lines, ranked YoY delta bars, and scenario headroom/overage cues

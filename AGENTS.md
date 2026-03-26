@@ -75,133 +75,126 @@ User CSVs (data/)
 
 ### Phase 1: Getting Started
 
-**Goal:** User has moneymap installed and has seen output.
+**Goal:** User has moneymap installed, understands the sample flow, and is ready to work with their own data.
 
 1. Check Python version: `python --version` (needs 3.11+)
 2. Install: `pip install .` or `pip install -e .` for development
 3. Run sample: `moneymap run --sample`
-4. Show user the output directory -- point them at `budget_dashboard.html` first (interactive, most tangible), then `reports/budget_workbook.xlsx`
+4. Show the user the sample outputs -- start with `budget_dashboard.html`, then `reports/budget_workbook.xlsx`
+5. Explain the overall workflow before touching real data: decide what to capture, export the files, import/analyze, resolve gaps, then review findings together
 
 **Common issues:**
 - Missing Python 3.11+: Recommend `pyenv` or system package manager
 - `pip install .` fails on pandas/numpy: Recommend `uv pip install .` for faster resolution
 - User on Windows: All paths use forward slashes in moneymap.yaml; pandoc needed for DOCX
 
-### Phase 2: Importing Their Data
+### Phase 2: Decide what data to capture
 
-**Goal:** User's transaction data is loaded and categorized.
+**Goal:** User and agent agree on the minimum useful dataset before asking for files.
 
-1. Ask what bank/app they export from. Supported formats:
-   - **Rocket Money**: CSV with columns `Date, Description, Original Description, Amount, Type, Parent Category, Category, Account`
-   - **Mint**: CSV with columns `Date, Description, Original Description, Amount, Transaction Type, Category, Account Name`
-   - **YNAB**: CSV or TSV with `Date, Payee, Category, Memo, Outflow, Inflow`
-   - **AmEx**: CSV with `Date, Description, Card Member, Account #, Amount, Category`
-   - **Generic CSV**: Any CSV with date, description, and amount columns (user provides column mapping in config)
+Start with a short discovery conversation. Ask:
+1. Which accounts should be included? (checking, savings, credit cards, AmEx, loans, etc.)
+2. What questions do they want the analysis to answer?
+   - cash-flow / surplus
+   - category creep
+   - subscriptions
+   - debt payoff
+   - seasonal spikes
+   - advisor-ready report
+3. Do they want a household-wide view or only certain accounts?
+4. Are there known fixed bills, debts, or volatile categories they already expect to override?
 
-2. Help them export:
-   - Rocket Money: Settings > Export > CSV > All Accounts > All Time
-   - Mint: Transactions > Export (bottom of page)
-   - Bank websites: Look for "Download transactions" or "Export to CSV"
-   - Ideal: 2-3 years of history for trend analysis (minimum: 12 months)
+**Data guidance to give the user:**
+- Best case: 24-36 months of history across all spending accounts
+- Minimum useful history: 12 months
+- Include credit cards if they are used for everyday spending
+- Exclude purely internal transfers if the export source lets them do so
+- If they want debt payoff analysis, capture current balances/APRs/payments separately if the CSVs do not include them
 
-3. Create working directory:
+### Phase 3: Tell them how to fetch the data
+
+**Goal:** User gets clear, source-specific export instructions and knows exactly what files belong in `data/`.
+
+Ask what bank/app they export from. Supported formats:
+- **Rocket Money**: CSV with columns `Date, Description, Original Description, Amount, Type, Parent Category, Category, Account`
+- **Mint**: CSV with columns `Date, Description, Original Description, Amount, Transaction Type, Category, Account Name`
+- **YNAB**: CSV or TSV with `Date, Payee, Category, Memo, Outflow, Inflow`
+- **AmEx**: CSV with `Date, Description, Card Member, Account #, Amount, Category`
+- **Generic CSV**: any CSV with date, description, and amount columns (user provides column mapping in config)
+
+Give export instructions before asking for analysis:
+- Rocket Money: Settings > Export > CSV > All Accounts > All Time
+- Mint: Transactions > Export (bottom of page)
+- Bank websites: look for "Download transactions" or "Export CSV"
+- AmEx: Activity / Statements > Download CSV
+- If multiple accounts are exported separately, have them place every file in `data/` and list each one in `moneymap.yaml`
+
+Then:
+1. Create working directory:
    ```bash
    moneymap init my-budget
    ```
-
-4. Have Claude Code / OMP update `moneymap.yaml` instead of asking the user to edit it manually:
-   - set `household` to their family name (used in report headers)
-   - set `income` to annual take-home pay after tax and retirement contributions
-   - set `transactions` to the file path(s) and format(s) for the CSV exports they will place in `data/`
-
-5. Run import step to verify:
+2. Have Claude Code / OMP update `moneymap.yaml` with household, income, and the expected transaction files/formats
+3. Tell the user exactly which CSVs are still missing
+4. Once the files exist, run import verification:
    ```bash
    moneymap run --step import
    ```
-   Check: How many transactions loaded? How many categorized vs uncategorized? If uncategorized > 15%, help them add rules (see Customization below).
+5. Check: how many transactions loaded? how many categorized vs uncategorized? If uncategorized > 15%, move to the gap-resolution phase before trusting conclusions
 
 **Common issues:**
-- CSV has different date format: The generic importer accepts `date_format` in config
-- Amount sign is inverted: Set `amount_sign: positive_is_debit` or `negative_is_debit` in the account config
-- Multiple accounts in one CSV: The pipeline handles this if there's an Account column; otherwise split the CSV
-- Duplicate transactions across exports: Dedup runs automatically (date +/- 1 day, amount +/- $0.05, merchant word overlap)
+- CSV has different date format: the generic importer accepts `date_format` in config
+- Amount sign is inverted: set `amount_sign: positive_is_debit` or `negative_is_debit` in the account config
+- Multiple accounts in one CSV: the pipeline handles this if there's an Account column; otherwise split the CSV
+- Duplicate transactions across exports: dedup runs automatically (date +/- 1 day, amount +/- $0.05, merchant word overlap)
 
-### Phase 3: Reviewing Analysis
+### Phase 4: Analyze and resolve gaps
 
-**Goal:** User understands their spending patterns.
+**Goal:** Work with the user through the first-pass analysis, identify where the data is incomplete or misleading, and fix those gaps before final conclusions.
 
-After `moneymap run`, walk them through key outputs:
+After `moneymap run`, walk through key outputs together:
+1. **`spending_by_category.csv`** -- look for categories growing fastest year-over-year, seasonal patterns, and obviously wrong categorizations
+2. **`recurring_expenses.csv`** -- confirm fixed bills are correctly identified and call out any surprise recurring charges
+3. **`subscription_audit.csv`** -- review forgotten services, duplicate services, and price increases
+4. **`anomalies_for_review.csv`** -- review large one-offs, category drift, and possible duplicates
 
-1. **`spending_by_category.csv`** -- Monthly spending by category, 2+ years. Look for:
-   - Categories growing fastest year-over-year
-   - Seasonal patterns (Q4 holiday spike, summer travel)
-   - Any category that looks wrong (miscategorized transactions)
-
-2. **`recurring_expenses.csv`** -- Auto-detected recurring charges. Check:
-   - Are fixed bills correctly identified? (mortgage, insurance, utilities)
-   - Any surprise recurring charges they didn't know about?
-   - Missing known bills? Add them to `bills:` in moneymap.yaml
-
-3. **`subscription_audit.csv`** -- All subscriptions found. Walk through:
-   - Services they forgot they were paying for
-   - Duplicate services (multiple streaming, multiple food delivery)
-   - Price increases year-over-year
-
-4. **`anomalies_for_review.csv`** -- Transactions flagged for manual review:
-   - Large one-offs (>$2,000) -- ask if recurring or one-time
-   - Category drift (merchant changed categories between years)
-   - Potential duplicates
-
-**When numbers look wrong:**
+**When numbers look wrong, resolve the gap before moving on:**
 - Check the uncategorized percentage: `moneymap run --step import` prints this
 - If a major merchant is miscategorized, have Claude Code / OMP run `moneymap show-rules`, save `category_rules.yaml`, add the pattern, and re-run
-- If totals don't match bank statements, check for filtered transfers or refunds
+- If totals don't match bank statements, check for filtered transfers, refunds, pending transactions, or missing account exports
+- If a category is structurally volatile (taxes, cash, one-time repairs), discuss whether it needs a projection override
+- If a recurring merchant is really behavior-driven spend rather than a fixed subscription, explain the difference and keep it in the right bucket
 
-### Phase 4: Budget Projection
+**Projection-specific review:**
+- Fixed expenses -- do known bills match?
+- Variable expenses -- do category projections fit the household's lifestyle?
+- Volatile categories -- taxes, large checks, cash/ATM often need overrides
+- Surplus/deficit -- does the result pass a reality check for the user?
 
-**Goal:** User has a next-year budget projection they trust.
+### Phase 5: Review findings and recommend next actions
 
-The projection uses a three-tier approach:
-- **Fixed**: Known bills from config + auto-detected recurring expenses. Same across all scenarios.
-- **Variable**: Weighted historical average + CPI inflation + seasonal distribution. Three scenarios apply multipliers (conservative 1.10, expected 1.03, lean 0.97).
-- **Overrides**: User-pinned amounts that bypass the formula entirely. Critical for volatile categories.
+**Goal:** The user understands the findings, the remaining limitations, and the actions they can take next.
 
-**Volatile category auto-detection**: Categories with coefficient of variation > 0.80 across years are automatically projected at the median instead of the weighted average. This prevents outlier years (e.g., a $28K tax year after two $8K years) from distorting the projection.
+Only review findings after the data gaps are addressed as well as possible.
 
-Review the budget CSVs (`budget_expected.csv`, etc.):
+Frame the final review around:
+1. **What we know with confidence**
+   - biggest spending categories
+   - year-over-year creep
+   - recurring charges and subscriptions
+   - projected surplus/deficit
+2. **What still needs user confirmation**
+   - uncategorized merchants
+   - cash usage
+   - one-time vs recurring anomalies
+   - categories that should be overridden manually
+3. **What to do next**
+   - improve category rules
+   - add bills/debts/overrides
+   - rerun after better exports arrive
+   - share advisor-ready outputs if the user is satisfied
 
-1. **Fixed expenses** -- Do known bills match? Mortgage, insurance, utilities?
-2. **Variable expenses** -- Do category projections feel right given their lifestyle?
-3. **Volatile categories** -- Taxes, large checks, cash/ATM: these often need overrides. The formula doesn't handle categories that swing 50%+ year-over-year.
-4. **Surplus/deficit** -- Income minus total spending. Is the user cash-flow positive?
-
-**To improve projection accuracy:**
-- Add known bills to `bills:` in moneymap.yaml (prevents double-counting with auto-detection)
-- Add debts to `debts:` for payoff projection and interest calculations
-- Add `projection.overrides` for volatile categories:
-  ```yaml
-  projection:
-    overrides:
-      Taxes:
-        annual: 19500
-        note: "User expects lower than last year"
-      Cash/ATM:
-        annual: 2000
-        note: "Most cash spending is already in bills above"
-  ```
-- Have Claude Code / OMP export `category_rules.yaml` from `moneymap show-rules` and add custom rules to reduce the Uncategorized bucket -- every dollar moved out of Uncategorized improves projection accuracy
-
-**Common projection issues (from real-world testing):**
-- Projection seems too high: Check for categories being double-counted (both in config bills AND auto-detected). Adding a bill to config automatically excludes that category from auto-detection.
-- Taxes projected unreasonably high: Add an override. Tax payments are too volatile for weighted-average projection.
-- Uncategorized is 20%+ of spending: Add merchant rules. The built-in 85 rules cover major national chains but miss local merchants.
-
-### Phase 5: Deliverables
-
-**Goal:** User has polished documents ready for their purpose.
-
-Key outputs in `output/`:
-
+Key outputs to review with the user:
 | File | Audience | What it is |
 |---|---|---|
 | `budget_dashboard.html` | Everyone | Interactive HTML dashboard with KPI cards and 9 Plotly charts -- open in any browser, hover for details |
@@ -215,7 +208,7 @@ Key outputs in `output/`:
 ```bash
 moneymap report --include literacy-guide --child-name "NAME" --child-age AGE
 ```
-Generates a conversation guide for teaching a teenager about household finances using the family's real numbers. Includes: parent talking points, 50/30/20 framework, credit card rules, and a "warts and all" section about real financial mistakes.
+Generates a conversation guide for teaching a teenager about household finances using the family's real numbers. Includes parent talking points, 50/30/20 framework, credit card rules, and a "warts and all" section about real financial mistakes.
 
 ---
 
